@@ -88,7 +88,18 @@ server.registerTool("browser_links", {
 }, async ({ limit }) => {
   const p = currentPage();
   const links = await p.locator("a[href]").evaluateAll(nodes =>
-    nodes.slice(0, 200).map(node => ({ text: (node.textContent ?? "").trim(), href: (node as HTMLAnchorElement).href }))
+    nodes.slice(0, 200).flatMap(node => {
+      const anchor = node as HTMLAnchorElement;
+      const href = anchor.href;
+      if (href.length > 2000) return [];
+      try {
+        const parsed = new URL(href);
+        if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) return [];
+        return [{ text: (anchor.textContent ?? "").trim().slice(0, 300), href: parsed.href }];
+      } catch {
+        return [];
+      }
+    })
   );
   return { content: [{ type: "text", text: JSON.stringify(links.slice(0, limit ?? 50)) }] };
 });
