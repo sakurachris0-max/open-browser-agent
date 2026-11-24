@@ -9,7 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "dev": "tsx src/server.ts",
-    "test": "node --import tsx --test",
+    "test": "node --import tsx --test test/*.test.ts",
     "check": "npm run build && npm test",
     "rea:setup": "npx -y rea-agents@latest setup"
   },
