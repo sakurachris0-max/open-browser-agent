@@ -37,3 +37,33 @@ test("accepts syntactically valid public IP targets", async () => {
   assert.equal((await assertPublicHttpUrl("https://1.1.1.1/")).hostname, "1.1.1.1");
   assert.equal((await assertPublicHttpUrl("https://[2606:4700:4700::1111]/")).protocol, "https:");
 });
+
+test("rejects a hostname if any DNS answer is private or special-use", async () => {
+  const resolve = async (_host, options) => {
+    assert.deepEqual(options, { all: true, verbatim: true });
+    return [
+      { address: "93.184.216.34", family: 4 },
+      { address: "10.0.0.8", family: 4 }
+    ];
+  };
+  await assert.rejects(
+    assertPublicHttpUrl("https://mixed.example.test/", { resolve }),
+    /private or non-public IP/
+  );
+});
+
+test("rejects hostnames with no DNS answers", async () => {
+  await assert.rejects(
+    assertPublicHttpUrl("https://empty.example.test/", { resolve: async () => [] }),
+    /private or non-public IP/
+  );
+});
+
+test("accepts hostnames only when every DNS answer is public", async () => {
+  const resolve = async () => [
+    { address: "93.184.216.34", family: 4 },
+    { address: "2606:4700:4700::1111", family: 6 }
+  ];
+  const url = await assertPublicHttpUrl("https://public.example.test/", { resolve });
+  assert.equal(url.hostname, "public.example.test");
+});
