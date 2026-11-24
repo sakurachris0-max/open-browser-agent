@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeCanonicalUrl } from "../scripts/metadata-safety.mjs";
+import { sanitizeCanonicalUrl, sanitizeMetadataResult } from "../scripts/metadata-safety.mjs";
 
 test("accepts bounded public HTTP and HTTPS canonical URLs", () => {
   assert.equal(sanitizeCanonicalUrl("https://example.com/path"), "https://example.com/path");
@@ -18,4 +18,53 @@ test("rejects malformed, empty, and oversized canonical values", () => {
   assert.equal(sanitizeCanonicalUrl("  "), null);
   assert.equal(sanitizeCanonicalUrl(`https://example.com/${"a".repeat(2000)}`), null);
   assert.equal(sanitizeCanonicalUrl(null), null);
+});
+
+test("bounds all metadata fields and heading output", () => {
+  const result = sanitizeMetadataResult({
+    title: "T".repeat(700),
+    description: "D".repeat(1200),
+    openGraphTitle: "O".repeat(1200),
+    openGraphDescription: "G".repeat(1200),
+    canonical: "https://example.com/canonical",
+    headings: [
+      { level: 1, text: "H".repeat(400) },
+      { level: 4, text: "invalid level" },
+      { level: 2, text: "  Second heading  " }
+    ]
+  });
+  assert.equal(result.title.length, 500);
+  assert.equal(result.description.length, 1000);
+  assert.equal(result.openGraphTitle.length, 1000);
+  assert.equal(result.openGraphDescription.length, 1000);
+  assert.equal(result.canonical, "https://example.com/canonical");
+  assert.deepEqual(result.headings, [
+    { level: 1, text: "H".repeat(300) },
+    { level: 2, text: "Second heading" }
+  ]);
+});
+
+test("normalizes unexpected metadata shapes into a safe empty result", () => {
+  assert.deepEqual(sanitizeMetadataResult(null), {
+    title: "",
+    description: null,
+    openGraphTitle: null,
+    openGraphDescription: null,
+    canonical: null,
+    headings: []
+  });
+  assert.deepEqual(sanitizeMetadataResult({ headings: "not-an-array", title: 123 }), {
+    title: "",
+    description: null,
+    openGraphTitle: null,
+    openGraphDescription: null,
+    canonical: null,
+    headings: []
+  });
+});
+
+test("caps metadata headings at twenty and ignores empty headings", () => {
+  const headings = Array.from({ length: 25 }, (_, index) => ({ level: 3, text: `Heading ${index}` }));
+  headings.unshift({ level: 1, text: "   " });
+  assert.equal(sanitizeMetadataResult({ headings }).headings.length, 20);
 });
