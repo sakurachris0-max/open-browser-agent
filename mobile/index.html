@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Mobile Steuerzentrale für den Open Browser Agent. Erstellt sichere, lesende Browser-Aufträge für GitHub Actions.">
+<title>Open Browser Agent – Mobile Steuerzentrale</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#29384e;--muted:#9aabc2;--text:#eef4ff;--accent:#70a7ff;--good:#83d6ad}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2c,var(--bg) 340px);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}.logo{width:44px;height:44px;border-radius:13px;background:#20395e;display:grid;place-items:center;font-size:23px}.eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(25px,6vw,36px);line-height:1.1;margin:3px 0 8px}h2{font-size:19px;margin:0 0 12px}.sub,.muted{color:var(--muted)}.card{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 10px 30px #0002}.status{display:flex;gap:10px;align-items:flex-start}.dot{width:9px;height:9px;margin-top:7px;border-radius:50%;background:var(--good);flex:none}label{display:block;font-weight:650;margin:14px 0 6px}input,select,textarea{width:100%;background:#0c1626;border:1px solid #34455f;border-radius:11px;padding:13px;color:var(--text);font:inherit}textarea{min-height:104px;resize:vertical}button,.button{display:inline-flex;justify-content:center;align-items:center;text-align:center;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:12px;background:var(--accent);color:#071326;font-weight:750;font-size:15px;text-decoration:none;margin-top:12px;cursor:pointer}.secondary{background:#26364e;color:var(--text);border:1px solid #3a4d68}.actions{display:grid;grid-template-columns:1fr;gap:8px}.hint{font-size:13px;color:var(--muted);margin:7px 0}.code{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111e;border:1px solid var(--line);border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,monospace;max-height:260px;overflow:auto}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#1d3a32;color:#a9edcb;font-size:12px;font-weight:700}.steps{padding-left:20px;color:var(--muted)}.steps li{margin:6px 0}footer{font-size:12px;color:var(--muted);padding:8px 2px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="logo">⌘</div><div><div class="eyebrow">Open Browser Agent</div><div class="muted">Mobile Control Center</div></div></header>
+<h1>Browser-Aufträge vom Handy starten</h1>
+<p class="sub">Erstelle einen lesenden Prüfauftrag, kopiere den JSON-Plan und öffne anschließend den GitHub-Workflow.</p>
+<section class="card status"><span class="dot"></span><div><strong>Cloud-Modus · ohne Laptop</strong><div class="muted">Der Auftrag läuft auf einem GitHub-Runner. Kein Goose, Ollama oder lokaler Browser erforderlich.</div></div></section>
+<section class="card">
+<h2>1 · Auftrag konfigurieren</h2>
+<label for="url">Öffentliche Website (HTTP/HTTPS)</label>
+<input id="url" type="url" inputmode="url" autocomplete="url" value="https://example.com" placeholder="https://example.com">
+<label for="task">Was soll geprüft werden?</label>
+<select id="task">
+<option value="overview">Seitenüberblick (Text + Links)</option>
+<option value="metadata">SEO-/Metadaten + Überschriften</option>
+<option value="text">Sichtbaren Seitentext auslesen</option>
+<option value="links">Links extrahieren</option>
+<option value="screenshot">Screenshot erstellen</option>
+</select>
+<div id="selectorWrap" hidden><label for="selector">CSS-Selektor</label><input id="selector" value="body" placeholder="body, main, article"><p class="hint">Beispiel: body, main oder article. Der Selektor wird nur zum Lesen verwendet.</p></div>
+<button id="generate">JSON-Auftrag erstellen</button>
+<p class="hint">Nur unterstützte, lesende Aktionen. Keine Anmeldung, Formulare, Käufe, Nachrichten oder Kontenänderungen.</p>
+</section>
+<section class="card">
+<h2>2 · Auftrag kopieren</h2>
+<div id="json" class="code" aria-live="polite">Erstelle zuerst einen Auftrag.</div>
+<button id="copy" class="secondary" disabled>JSON kopieren</button>
+<div id="copyStatus" class="hint" aria-live="polite"></div>
+</section>
+<section class="card">
+<h2>3 · In GitHub ausführen</h2>
+<ol class="steps"><li>Öffne den Workflow „Cloud Browser Agent“.</li><li>Tippe auf „Run workflow“.</li><li>Füge den JSON-Plan in <code>task_json</code> ein. <code>target_url</code> kann auf der Voreinstellung bleiben.</li><li>Starte den Workflow und öffne nach Abschluss die Run Summary.</li></ol>
+<a class="button" href="https://github.com/sakurachris0-max/open-browser-agent/actions/workflows/cloud-browser-agent.yml" target="_blank" rel="noopener">GitHub-Workflow öffnen ↗</a>
+<a class="button secondary" href="https://github.com/sakurachris0-max/open-browser-agent/actions" target="_blank" rel="noopener">Letzte Läufe und Ergebnisse ansehen ↗</a>
+</section>
+<section class="card">
+<h2>Wichtige Grenzen</h2>
+<ul class="steps"><li>Nur öffentliche, nicht angemeldete Websites verwenden.</li><li>GitHub startet den Auftrag nicht automatisch aus dieser Seite; du bestätigst den Start in GitHub.</li><li>Die Seite enthält und speichert keine GitHub-Tokens. Der JSON-Plan bleibt in deinem Browser, bis du ihn kopierst.</li><li>GitHub bewahrt Ergebnis-Artefakte laut Workflow sieben Tage auf.</li></ul>
+<span class="pill">Token-frei im Frontend</span>
+</section>
+<footer>Open Browser Agent · Mobile Steuerzentrale · Statische Seite ohne Tracking, Backend oder externe JavaScript-Bibliotheken.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let current="";
+$("task").addEventListener("change",()=>{$("selectorWrap").hidden=!["text","links"].includes($("task").value)});
+function build(){
+ const raw=$("url").value.trim();let u;try{u=new URL(raw)}catch{$("json").textContent="Bitte eine gültige vollständige URL eingeben.";return}
+ if(!["http:","https:"].includes(u.protocol)||u.username||u.password){$("json").textContent="Nur HTTP/HTTPS-URLs ohne eingebettete Zugangsdaten sind erlaubt.";return}
+ const mode=$("task").value,sel=$("selector").value.trim()||"body";let steps;
+ if(mode==="overview")steps=[{action:"extract_text",selector:"body",maxChars:5000},{action:"extract_links",limit:20},{action:"screenshot"}];
+ if(mode==="metadata")steps=[{action:"extract_metadata"},{action:"screenshot"}];
+ if(mode==="text")steps=[{action:"extract_text",selector:sel,maxChars:8000},{action:"screenshot"}];
+ if(mode==="links")steps=[{action:"extract_links",selector:sel,limit:50},{action:"screenshot"}];
+ if(mode==="screenshot")steps=[{action:"screenshot"}];
+ current=JSON.stringify({startUrl:u.href,steps});
+ if(current.length>9000){$("json").textContent="Der Auftrag überschreitet 9.000 Zeichen.";return}
+ $("json").textContent=current;$("copy").disabled=false;$("copyStatus").textContent="Auftrag erstellt. Kopiere den JSON-Plan und füge ihn bei GitHub in task_json ein.";
+}
+$("generate").addEventListener("click",build);
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(current);$("copyStatus").textContent="JSON wurde kopiert."}catch{$("copyStatus").textContent="Automatisches Kopieren nicht verfügbar. Markiere den JSON-Text und kopiere ihn manuell."}});
+</script></body></html>
