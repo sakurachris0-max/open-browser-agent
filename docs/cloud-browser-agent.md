@@ -34,7 +34,7 @@ Supported actions are deliberately read-only:
 - `extract_links`: collect public HTTP(S) links.
 - `screenshot`: capture the current page.
 
-A task must contain `startUrl` and between 1 and 12 steps. Each step is validated against a strict schema. Unknown fields and actions are rejected. Clicks, form filling, logins, purchases, sending messages, account changes, downloads and destructive actions are intentionally not supported.
+A task must contain `startUrl` and between 1 and 12 steps. Each step is validated against a strict schema. Unknown fields and actions are rejected. The JSON parser and schema are isolated in `scripts/task-schema.mjs` and covered by tests for malformed JSON, unknown actions/fields, empty or oversized plans, and payloads over 9,000 characters. Clicks, form filling, logins, purchases, sending messages, account changes, downloads and destructive actions are intentionally not supported.
 
 ## Automatic run summary and results
 
