@@ -1,6 +1,5 @@
 import { mkdir, writeFile, appendFile } from "node:fs/promises";
 import { chromium } from "playwright";
-import { z } from "zod";
 import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
