@@ -77,9 +77,9 @@ Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are r
 
 ## GitHub Actions cloud browser
 
-The repository also includes a manually triggered cloud browser workflow. It launches an isolated Chromium session on a GitHub-hosted runner, inspects a public URL, and uploads a JSON report plus a screenshot. It works while the Windows PC is off and does not use local Ollama.
+The repository also includes a manually triggered cloud browser workflow. It launches an isolated Chromium session on a GitHub-hosted runner and accepts either a basic public-URL inspection or a validated, read-only task plan prepared by ChatGPT. It uploads a JSON report plus a screenshot. It works while the Windows PC is off and does not use local Ollama or an OpenAI API key.
 
-See [docs/cloud-browser-agent.md](docs/cloud-browser-agent.md) for mobile launch instructions and current limitations. This first cloud milestone is a deterministic browser inspector, not yet an autonomous AI planner; sessions are ephemeral and no login or sensitive actions should be used.
+See [docs/cloud-browser-agent.md](docs/cloud-browser-agent.md) for mobile launch instructions, the supported JSON task format and limitations. ChatGPT prepares the plan; the user manually starts the GitHub Actions run. The cloud runner only supports read-only navigation, waiting, text/link extraction and screenshots; sessions are ephemeral and no login or sensitive actions should be used.
 
 ## Development
 
