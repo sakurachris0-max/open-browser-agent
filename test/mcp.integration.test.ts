@@ -13,6 +13,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       <head><title>OBA MCP Integration</title></head>
       <body>
         <h1>MCP browser control works</h1>
+        <a href="/next">Next page</a>
         <label for="message">Message</label>
         <input id="message" />
         <button id="send" type="button">Send</button>
@@ -53,19 +54,25 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     await client.connect(transport);
     const listed = await client.listTools();
     const names = listed.tools.map((tool) => tool.name);
-    for (const required of ["browser_open", "browser_navigate", "browser_snapshot", "browser_fill", "browser_click", "browser_links", "browser_status", "browser_close"]) {
+    for (const required of [
+      "browser_open", "browser_navigate", "browser_snapshot", "browser_fill",
+      "browser_click", "browser_links", "browser_screenshot", "browser_status",
+      "browser_close", "browser_run_steps"
+    ]) {
       assert.ok(names.includes(required), `Missing MCP tool: ${required}`);
     }
 
     const opened = await client.callTool({ name: "browser_open", arguments: {} });
-    assert.equal(opened.isError, undefined);
+    assert.notEqual(opened.isError, true);
     const navigated = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
-    assert.equal(navigated.isError, undefined);
+    assert.notEqual(navigated.isError, true);
 
-    const filled = await client.callTool({ name: "browser_fill", arguments: { selector: "#message", value: "protocol verified" } });
-    assert.equal(filled.isError, undefined);
+    const filled = await client.callTool({
+      name: "browser_fill", arguments: { selector: "#message", value: "protocol verified" }
+    });
+    assert.notEqual(filled.isError, true);
     const clicked = await client.callTool({ name: "browser_click", arguments: { selector: "#send" } });
-    assert.equal(clicked.isError, undefined);
+    assert.notEqual(clicked.isError, true);
 
     const snapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
     const snapshotText = snapshot.content
@@ -75,7 +82,33 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     assert.match(snapshotText, /Received: protocol verified/);
 
     const links = await client.callTool({ name: "browser_links", arguments: {} });
-    assert.equal(links.isError, undefined);
+    const linksText = links.content
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("\\n");
+    assert.match(linksText, /\/next/);
+
+    const screenshot = await client.callTool({ name: "browser_screenshot", arguments: {} });
+    assert.ok(screenshot.content.some((part) => part.type === "image"), "MCP screenshot must return an image");
+
+    const workflow = await client.callTool({
+      name: "browser_run_steps",
+      arguments: {
+        steps: [
+          { action: "navigate", url: targetUrl },
+          { action: "fill", selector: "#message", value: "workflow verified" },
+          { action: "click", selector: "#send" },
+          { action: "snapshot", maxChars: 5000 }
+        ]
+      }
+    });
+    assert.notEqual(workflow.isError, true);
+    const workflowText = workflow.content
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("\\n");
+    assert.match(workflowText, /"status":"completed"/);
+    assert.match(workflowText, /Received: workflow verified/);
 
     const status = await client.callTool({ name: "browser_status", arguments: {} });
     const statusText = status.content
@@ -85,7 +118,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     assert.match(statusText, /"open":true/);
 
     const closed = await client.callTool({ name: "browser_close", arguments: {} });
-    assert.equal(closed.isError, undefined);
+    assert.notEqual(closed.isError, true);
   } finally {
     await client.close().catch(() => undefined);
     await rm(profileDir, { recursive: true, force: true });
