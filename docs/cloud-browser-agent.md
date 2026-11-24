@@ -2,30 +2,53 @@
 
 This workflow runs Chromium on a GitHub-hosted Ubuntu runner. It does not require the Windows PC, Ollama, Goose, or a local browser.
 
-## Start from the GitHub mobile app or website
+## Run a basic inspection
 
 1. Open the repository's **Actions** tab.
 2. Select **Cloud Browser Agent**.
 3. Tap **Run workflow**.
-4. Enter a public website URL, for example `https://example.com`.
+4. Keep the default task JSON empty and enter a public URL in `target_url`.
 5. Start the workflow and open the resulting run.
-6. When it finishes, download the artifact named `cloud-browser-results-<run-id>`.
+6. When it finishes, download `cloud-browser-results-<run-id>`.
+
+## Run a ChatGPT-prepared task
+
+ChatGPT can prepare a small JSON plan. Paste it into the optional `task_json` field (maximum 9,000 characters). Example:
+
+```json
+{
+  "startUrl": "https://example.com",
+  "steps": [
+    { "action": "extract_text", "selector": "body", "maxChars": 3000 },
+    { "action": "extract_links", "limit": 10 },
+    { "action": "screenshot" }
+  ]
+}
+```
+
+Supported actions are deliberately read-only:
+
+- `navigate`: open another public HTTP(S) page.
+- `wait`: wait for a CSS selector to become visible.
+- `extract_text`: read text from a CSS selector.
+- `extract_links`: collect public HTTP(S) links.
+- `screenshot`: capture the current page.
+
+A task must contain `startUrl` and between 1 and 12 steps. Each step is validated against a strict schema. Unknown fields and actions are rejected. Clicks, form filling, logins, purchases, sending messages, account changes, downloads and destructive actions are intentionally not supported.
+
+## Results
 
 The artifact contains:
-- `report.json`: requested URL, final URL, HTTP status, page title, visible page text, and timestamp.
+
+- `report.json`: task status, final URL, page title, HTTP status, per-step results and timestamp.
 - `browser.png`: full-page screenshot.
-
-## Current scope
-
-This is the first cloud execution milestone: one isolated, headless Chromium session that opens a public URL, reads visible page content, captures a screenshot, and exits.
-
-It is **not yet an autonomous AI planner** and does not currently accept arbitrary click/fill action sequences. The GitHub-hosted runner has no access to the user's local Ollama model or NVIDIA GPU. Each run is ephemeral; browser cookies and sessions are not retained between runs.
 
 ## Safety and limitations
 
-- Only HTTP and HTTPS URLs are accepted.
-- Embedded URL credentials and obvious local/private targets are blocked, including private IPs resolved by DNS.
-- Use public pages only. Do not enter passwords, payment details, or other secrets.
-- Do not use this initial workflow for purchases, payments, sending messages, account changes, or destructive actions.
-- GitHub Actions usage is subject to GitHub's current runner quotas and usage limits.
-- The browser session ends when the workflow completes. Artifacts are retained for seven days.
+- Only HTTP and HTTPS URLs are accepted; embedded credentials and local/private network targets are blocked.
+- Only GET and HEAD browser requests are allowed. The workflow is intended for public, unauthenticated pages.
+- Website scripts still execute in Chromium. Do not use this workflow for sensitive sites or pages that expose private information.
+- ChatGPT does not start the workflow automatically in this free, manual handoff design. It prepares the JSON; you paste it into GitHub Actions and start the run.
+- No OpenAI API key, Claude subscription, local Ollama instance or always-on PC is needed.
+- Each run is isolated and ephemeral. Browser cookies and sessions are not retained.
+- GitHub Actions usage is subject to GitHub's current runner quotas and usage limits. Artifacts are retained for seven days.
