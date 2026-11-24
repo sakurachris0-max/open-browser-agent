@@ -131,11 +131,11 @@ server.registerTool("browser_accessibility_snapshot", {
 });
 
 const WorkflowStep = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("navigate"), url: z.string().url() }),
-  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000) }),
-  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000) }),
-  z.object({ action: z.literal("wait"), selector: z.string().min(1).max(1000), timeoutMs: z.number().int().min(100).max(60000).optional() }),
-  z.object({ action: z.literal("snapshot"), maxChars: z.number().int().min(500).max(30000).optional() })
+  z.object({ action: z.literal("navigate"), url: z.string().url() }).strict(),
+  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000) }).strict(),
+  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000) }).strict(),
+  z.object({ action: z.literal("wait"), selector: z.string().min(1).max(1000), timeoutMs: z.number().int().min(100).max(60000).optional() }).strict(),
+  z.object({ action: z.literal("snapshot"), maxChars: z.number().int().min(500).max(30000).optional() }).strict()
 ]);
 
 server.registerTool("browser_run_steps", {
