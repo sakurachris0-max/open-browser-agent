@@ -21,18 +21,30 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
         <input id="message" />
         <button id="send" type="button">Send</button>
         <p id="output" aria-live="polite">Idle</p>
+        <button id="mutate" type="button">Try mutation</button>
+        <p id="mutation-status">Not attempted</p>
         <script>
           document.querySelector("#send").addEventListener("click", () => {
             document.querySelector("#output").textContent =
               "Received: " + document.querySelector("#message").value;
           });
+          document.querySelector("#mutate").addEventListener("click", async () => {
+            try {
+              await fetch("/mutate", { method: "POST" });
+              document.querySelector("#mutation-status").textContent = "Mutation sent";
+            } catch {
+              document.querySelector("#mutation-status").textContent = "Network blocked";
+            }
+          });
         </script>
       </body>
     </html>`;
 
-  const web = createServer((_request, response) => {
+  let mutationRequests = 0;
+  const web = createServer((request, response) => {
+    if (request.method === "POST") mutationRequests++;
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end(html);
+    response.end(request.method === "POST" ? "mutation reached server" : html);
   });
   await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
   const address = web.address();
@@ -45,6 +57,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
   );
   env.OBA_PROFILE_DIR = profileDir;
   env.OBA_HEADLESS = "true";
+  env.OBA_READ_ONLY = "true";
 
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -124,6 +137,16 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       arguments: { steps: [{ action: "snapshot", unexpectedOverride: true }] }
     });
     assert.equal(invalidWorkflow.isError, true, "Unknown workflow-step fields must be rejected");
+
+    const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate" } });
+    assert.notEqual(mutationClick.isError, true);
+    const mutationSnapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
+    const mutationText = mutationSnapshot.content
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("\\n");
+    assert.match(mutationText, /Network blocked/);
+    assert.equal(mutationRequests, 0, "Read-only mode must block POST before it reaches the server");
 
     const status = await client.callTool({ name: "browser_status", arguments: {} });
     const statusText = status.content
