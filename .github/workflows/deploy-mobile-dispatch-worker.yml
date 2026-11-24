@@ -64,6 +64,10 @@ jobs:
             echo "::error::Add all three secrets: GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET, SESSION_SECRET."
             exit 1
           fi
+          if [ "${#SESSION_SECRET}" -lt 32 ]; then
+            echo "::error::SESSION_SECRET must contain at least 32 characters."
+            exit 1
+          fi
           printf '%s' "$GITHUB_APP_CLIENT_ID" | npx wrangler secret put GITHUB_APP_CLIENT_ID
           printf '%s' "$GITHUB_APP_CLIENT_SECRET" | npx wrangler secret put GITHUB_APP_CLIENT_SECRET
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET
