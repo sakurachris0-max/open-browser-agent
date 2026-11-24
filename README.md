@@ -61,7 +61,7 @@ For development, run `npm run dev`.
 | `browser_click` | Click the first CSS selector match |
 | `browser_fill` | Fill a form control |
 | `browser_wait` | Wait for a selector to become visible |
-| `browser_links` | Extract links from the current page |
+| `browser_links` | Extract up to 200 HTTP(S) links with bounded text and URL lengths; credential-bearing and unsafe schemes are discarded |
 | `browser_screenshot` | Return a viewport screenshot |
 | `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace |
 | `browser_status` | Inspect session status |
