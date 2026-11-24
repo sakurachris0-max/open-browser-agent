@@ -23,7 +23,16 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
         <p id="output" aria-live="polite">Idle</p>
         <button id="mutate" type="button">Try mutation</button>
         <p id="mutation-status">Not attempted</p>
+        <p id="service-worker-status">Not checked</p>
         <script>
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js")
+              .then(() => document.querySelector("#service-worker-status").textContent = "Service worker registered")
+              .catch(() => {
+                document.querySelector("#service-worker-status").textContent = "Service worker blocked";
+                document.querySelector("#service-worker-status").setAttribute("data-blocked", "true");
+              });
+          }
           document.querySelector("#send").addEventListener("click", () => {
             document.querySelector("#output").textContent =
               "Received: " + document.querySelector("#message").value;
@@ -44,6 +53,11 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
   let mutationRequests = 0;
   const web = createServer((request, response) => {
     if (request.method === "POST") mutationRequests++;
+    if (request.url === "/sw.js") {
+      response.writeHead(200, { "content-type": "application/javascript" });
+      response.end("self.addEventListener('fetch', () => {});");
+      return;
+    }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end(request.method === "POST" ? "mutation reached server" : html);
   });
@@ -138,6 +152,12 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       arguments: { steps: [{ action: "snapshot", unexpectedOverride: true }] }
     });
     assert.equal(invalidWorkflow.isError, true, "Unknown workflow-step fields must be rejected");
+
+    const serviceWorkerWait = await client.callTool({
+      name: "browser_wait",
+      arguments: { selector: '#service-worker-status[data-blocked="true"]' }
+    });
+    assert.notEqual(serviceWorkerWait.isError, true, "Read-only mode must block service-worker registration");
 
     const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate" } });
     assert.notEqual(mutationClick.isError, true);
