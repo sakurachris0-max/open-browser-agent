@@ -45,6 +45,7 @@ try {
   assert.equal(await page.locator("#connectGithub").isDisabled(), true);
   assert.equal(await page.locator("#dispatchTask").isDisabled(), true);
   assert.equal(await page.getByRole("link", { name: /GitHub-Workflow öffnen/ }).isVisible(), true);
+  assert.equal(await page.getByRole("link", { name: /Cloudflare-Einrichtung öffnen/ }).isVisible(), true);
 
   const runText = await page.locator("#runList").innerText();
   assert.match(runText, /Lauf #12 öffnen/);
