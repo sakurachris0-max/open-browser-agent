@@ -4,7 +4,7 @@ import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 import { parseTaskJson } from "./task-schema.mjs";
-import { sanitizeCanonicalUrl } from "./metadata-safety.mjs";
+import { sanitizeMetadataResult } from "./metadata-safety.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
@@ -91,7 +91,7 @@ try {
             headings
           };
         });
-        result.canonical = sanitizeCanonicalUrl(result.canonical);
+        result = sanitizeMetadataResult(result);
       } else if (step.action === "extract_links") {
         const locator = step.selector ? page.locator(step.selector).first().locator("a[href]") : page.locator("a[href]");
         const links = await locator.evaluateAll((nodes) => nodes.slice(0, 50).map((node) => ({
