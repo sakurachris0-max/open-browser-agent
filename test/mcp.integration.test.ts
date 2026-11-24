@@ -34,6 +34,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
               document.querySelector("#mutation-status").textContent = "Mutation sent";
             } catch {
               document.querySelector("#mutation-status").textContent = "Network blocked";
+              document.querySelector("#mutation-status").setAttribute("data-blocked", "true");
             }
           });
         </script>
@@ -140,6 +141,8 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
 
     const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate" } });
     assert.notEqual(mutationClick.isError, true);
+    const mutationWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#mutation-status[data-blocked="true"]' } });
+    assert.notEqual(mutationWait.isError, true);
     const mutationSnapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
     const mutationText = mutationSnapshot.content
       .filter((part) => part.type === "text")
