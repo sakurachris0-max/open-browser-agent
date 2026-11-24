@@ -1,0 +1,215 @@
+const OWNER = "sakurachris0-max";
+const REPO = "open-browser-agent";
+const WORKFLOW = "cloud-browser-agent.yml";
+const DEFAULT_ORIGIN = "https://sakurachris0-max.github.io";
+const API_VERSION = "2022-11-28";
+const SESSION_TTL_SECONDS = 600;
+const MAX_TASK_BYTES = 9000;
+
+function corsHeaders(origin) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "600",
+    "Vary": "Origin"
+  };
+}
+function json(data, status = 200, origin = DEFAULT_ORIGIN) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders(origin) }
+  });
+}
+function getCookie(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  for (const part of header.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=");
+  }
+  return "";
+}
+function cookie(name, value, attributes) { return name + "=" + value + "; " + attributes; }
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function fromBase64url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+async function sessionKey(secret) {
+  if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+export async function encryptSession(payload, secret) {
+  const key = await sessionKey(secret);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(payload)));
+  return base64url(iv) + "." + base64url(new Uint8Array(ciphertext));
+}
+export async function decryptSession(token, secret) {
+  const [ivPart, dataPart, extra] = String(token || "").split(".");
+  if (!ivPart || !dataPart || extra) throw new Error("Invalid session token.");
+  const key = await sessionKey(secret);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64url(ivPart) }, key, fromBase64url(dataPart));
+  const payload = JSON.parse(new TextDecoder().decode(plaintext));
+  if (!payload || payload.login !== OWNER || typeof payload.accessToken !== "string" || !Number.isFinite(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) {
+    throw new Error("Session expired or invalid.");
+  }
+  return payload;
+}
+function exactKeys(object, keys, required = ["action"]) {
+  return object && typeof object === "object" && !Array.isArray(object) &&
+    Object.keys(object).every((key) => keys.includes(key)) &&
+    required.every((key) => key in object);
+}
+export function validateTaskJson(raw) {
+  if (typeof raw !== "string" || !raw.trim() || new TextEncoder().encode(raw).length > MAX_TASK_BYTES) throw new Error("task_json must be non-empty and no larger than 9,000 bytes.");
+  let task;
+  try { task = JSON.parse(raw); } catch { throw new Error("task_json is not valid JSON."); }
+  if (!exactKeys(task, ["startUrl", "steps"], ["startUrl", "steps"]) || typeof task.startUrl !== "string" || !Array.isArray(task.steps) || task.steps.length < 1 || task.steps.length > 12) throw new Error("Task must contain only startUrl and 1–12 supported steps.");
+  const url = new URL(task.startUrl);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.href.length > 2048) throw new Error("startUrl must be an HTTP(S) URL without embedded credentials.");
+  const checkString = (value, max) => typeof value === "string" && value.length >= 1 && value.length <= max;
+  for (const step of task.steps) {
+    if (!step || typeof step !== "object" || Array.isArray(step) || typeof step.action !== "string") throw new Error("Invalid task step.");
+    switch (step.action) {
+      case "navigate":
+        if (!exactKeys(step, ["action", "url"]) || !checkString(step.url, 2048)) throw new Error("Invalid navigate step.");
+        { const target = new URL(step.url); if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) throw new Error("navigate URL must use HTTP(S) without credentials."); }
+        break;
+      case "wait":
+        if (!exactKeys(step, ["action", "selector", "timeoutMs"]) || !checkString(step.selector, 1000) || (step.timeoutMs !== undefined && (!Number.isInteger(step.timeoutMs) || step.timeoutMs < 100 || step.timeoutMs > 30000))) throw new Error("Invalid wait step.");
+        break;
+      case "extract_text":
+        if (!exactKeys(step, ["action", "selector", "maxChars"]) || !checkString(step.selector, 1000) || (step.maxChars !== undefined && (!Number.isInteger(step.maxChars) || step.maxChars < 100 || step.maxChars > 8000))) throw new Error("Invalid extract_text step.");
+        break;
+      case "extract_links":
+        if (!exactKeys(step, ["action", "selector", "limit"]) || (step.selector !== undefined && !checkString(step.selector, 1000)) || (step.limit !== undefined && (!Number.isInteger(step.limit) || step.limit < 1 || step.limit > 50))) throw new Error("Invalid extract_links step.");
+        break;
+      case "extract_metadata":
+      case "screenshot":
+        if (Object.keys(step).length !== 1) throw new Error("Invalid " + step.action + " step.");
+        break;
+      default:
+        throw new Error("Unsupported action. Only read-only browser actions are accepted.");
+    }
+  }
+  return task;
+}
+function allowedOrigin(env) { return env.ALLOWED_ORIGIN || DEFAULT_ORIGIN; }
+function githubHeaders(token) {
+  return { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": API_VERSION, "Content-Type": "application/json" };
+}
+async function githubUser(token) {
+  const response = await fetch("https://api.github.com/user", { headers: githubHeaders(token) });
+  if (!response.ok) throw new Error("GitHub session could not be verified.");
+  const user = await response.json();
+  if (user.login !== OWNER) throw new Error("This GitHub account is not authorized for this dashboard.");
+  return user;
+}
+async function login(request, env) {
+  if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET) return new Response("GitHub App credentials are not configured.", { status: 503 });
+  const state = base64url(crypto.getRandomValues(new Uint8Array(24)));
+  const callback = new URL("/auth/callback", request.url).toString();
+  const authorize = new URL("https://github.com/login/oauth/authorize");
+  authorize.searchParams.set("client_id", env.GITHUB_APP_CLIENT_ID);
+  authorize.searchParams.set("redirect_uri", callback);
+  authorize.searchParams.set("state", state);
+  authorize.searchParams.set("allow_signup", "false");
+  return new Response(null, {
+    status: 302,
+    headers: {
+      "Location": authorize.toString(),
+      "Cache-Control": "no-store",
+      "Set-Cookie": cookie("oba_oauth_state", state, "HttpOnly; Secure; SameSite=Lax; Path=/auth/callback; Max-Age=600")
+    }
+  });
+}
+async function callback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state") || "";
+  const savedState = getCookie(request, "oba_oauth_state");
+  const clearState = cookie("oba_oauth_state", "", "HttpOnly; Secure; SameSite=Lax; Path=/auth/callback; Max-Age=0");
+  if (!state || !savedState || state !== savedState) return new Response("OAuth state check failed. Please start login again.", { status: 400, headers: { "Set-Cookie": clearState } });
+  const code = url.searchParams.get("code");
+  if (!code) return new Response("GitHub authorization was cancelled or did not return a code.", { status: 400, headers: { "Set-Cookie": clearState } });
+  const callbackUrl = new URL("/auth/callback", request.url).toString();
+  const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { "Accept": "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code, redirect_uri: callbackUrl })
+  });
+  const tokenData = await tokenResponse.json();
+  if (!tokenResponse.ok || !tokenData.access_token) return new Response("GitHub authorization failed. Check the GitHub App configuration.", { status: 502, headers: { "Set-Cookie": clearState } });
+  try {
+    await githubUser(tokenData.access_token);
+    const now = Math.floor(Date.now() / 1000);
+    const session = await encryptSession({ accessToken: tokenData.access_token, login: OWNER, exp: now + SESSION_TTL_SECONDS }, env.SESSION_SECRET);
+    const destination = new URL(env.FRONTEND_URL || "https://sakurachris0-max.github.io/open-browser-agent/");
+    destination.hash = new URLSearchParams({ session }).toString();
+    return new Response(null, { status: 302, headers: { "Location": destination.toString(), "Cache-Control": "no-store", "Set-Cookie": clearState } });
+  } catch (error) {
+    return new Response(error instanceof Error ? error.message : "GitHub account verification failed.", { status: 403, headers: { "Set-Cookie": clearState } });
+  }
+}
+async function dispatch(request, env, origin) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer (.+)$/);
+  if (!match) return json({ error: "Sign in with GitHub before dispatching a task." }, 401, origin);
+  let session;
+  try {
+    session = await decryptSession(match[1], env.SESSION_SECRET);
+    await githubUser(session.accessToken);
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : "Session verification failed." }, 401, origin);
+  }
+  const rawBody = await request.text();
+  if (new TextEncoder().encode(rawBody).length > 11000) return json({ error: "Request body is too large." }, 413, origin);
+  let body;
+  try { body = JSON.parse(rawBody); } catch { return json({ error: "Request body must be valid JSON." }, 400, origin); }
+  if (!body || Object.keys(body).some((key) => key !== "task_json") || typeof body.task_json !== "string") return json({ error: "Expected only a task_json string." }, 400, origin);
+  let task;
+  try { task = validateTaskJson(body.task_json); } catch (error) { return json({ error: error instanceof Error ? error.message : "Invalid task." }, 400, origin); }
+  const endpoint = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches";
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: githubHeaders(session.accessToken),
+    body: JSON.stringify({ ref: "main", inputs: { target_url: task.startUrl, task_json: body.task_json } })
+  });
+  if (!response.ok) {
+    const details = await response.text();
+    return json({ error: "GitHub rejected the workflow dispatch (HTTP " + response.status + "). " + details.slice(0, 500) }, 502, origin);
+  }
+  return json({
+    ok: true,
+    message: "GitHub accepted the browser task.",
+    workflowUrl: "https://github.com/" + OWNER + "/" + REPO + "/actions/workflows/" + WORKFLOW,
+    runsUrl: "https://github.com/" + OWNER + "/" + REPO + "/actions"
+  }, 200, origin);
+}
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "";
+    const expectedOrigin = allowedOrigin(env);
+    if (url.pathname.startsWith("/api/") && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
+    if (request.method === "OPTIONS" && url.pathname === "/api/dispatch") {
+      if (origin !== expectedOrigin) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: corsHeaders(expectedOrigin) });
+    }
+    if (url.pathname === "/auth/login" && request.method === "GET") return login(request, env);
+    if (url.pathname === "/auth/callback" && request.method === "GET") return callback(request, env);
+    if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "open-browser-agent-dispatch" }, 200, expectedOrigin);
+    if (url.pathname === "/api/dispatch" && request.method === "POST") {
+      if (origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
+      if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) return json({ error: "Content-Type must be application/json." }, 415, expectedOrigin);
+      return dispatch(request, env, expectedOrigin);
+    }
+    return new Response("Not found", { status: 404 });
+  }
+};
