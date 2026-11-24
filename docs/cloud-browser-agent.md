@@ -32,9 +32,10 @@ Supported actions are deliberately read-only:
 - `wait`: wait for a CSS selector to become visible.
 - `extract_text`: read text from a CSS selector.
 - `extract_links`: collect public HTTP(S) links.
+- `extract_metadata`: read page title, meta description, Open Graph title/description, canonical URL, and up to 20 headings.
 - `screenshot`: capture the current page.
 
-A task must contain `startUrl` and between 1 and 12 steps. Each step is validated against a strict schema. Unknown fields and actions are rejected. The JSON parser and schema are isolated in `scripts/task-schema.mjs` and covered by tests for malformed JSON, unknown actions/fields, empty or oversized plans, and payloads over 9,000 characters. Clicks, form filling, logins, purchases, sending messages, account changes, downloads and destructive actions are intentionally not supported.
+A task must contain `startUrl` and between 1 and 12 steps. Each step is validated against a strict schema. Unknown fields and actions are rejected. The JSON parser and schema are isolated in `scripts/task-schema.mjs` and covered by tests for malformed JSON, unknown actions/fields, empty or oversized plans, and payloads over 9,000 characters. Metadata extraction is bounded to 500 characters for the page title, 1,000 characters per meta field, 300 characters per heading, and 20 headings. Clicks, form filling, logins, purchases, sending messages, account changes, downloads and destructive actions are intentionally not supported.
 
 ## Automatic run summary and results
 
