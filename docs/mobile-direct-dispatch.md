@@ -13,21 +13,20 @@ The static GitHub Pages dashboard must never contain a GitHub token or app secre
 
 The Worker accepts requests only from the exact GitHub Pages origin. It has no endpoint for arbitrary GitHub API calls, repository writes, arbitrary workflow names, or arbitrary refs. The browser runner retains its own URL and network safety checks.
 
-## 1. Deploy the Worker once to obtain its URL
+## 1. Prepare Cloudflare and deploy the Worker from GitHub
 
-A Cloudflare account is required. The Worker is designed for the free Workers plan; check current plan limits before deploying.
+A Cloudflare account is required. The Worker is designed for the free Workers plan; check current plan limits before deploying. This repository includes a GitHub Actions deployment workflow, so a local laptop is not required for deployment.
 
-1. Install Node.js 20+ on a trusted computer.
-2. From the repository root, run:
+1. In Cloudflare, create an API token using the **Edit Cloudflare Workers** template. Restrict it to the account that will host the Worker.
+2. Copy the Cloudflare **Account ID** from the account dashboard.
+3. In this GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - **CLOUDFLARE_API_TOKEN** — the Cloudflare API token.
+   - **CLOUDFLARE_ACCOUNT_ID** — the Cloudflare Account ID.
+4. Open **Actions → Deploy Mobile Dispatch Worker → Run workflow**:
+   [Open Worker deployment workflow](https://github.com/sakurachris0-max/open-browser-agent/actions/workflows/deploy-mobile-dispatch-worker.yml).
+5. Start the run. The first deployment is in bootstrap mode and does not yet have GitHub App credentials. Open the successful run and read the **Deploy Worker** step output to copy the deployed **workers.dev** URL.
 
-   ```bash
-   cd cloud/dispatch-worker
-   npm install
-   npx wrangler login
-   npx wrangler deploy
-   ```
-
-3. Copy the deployed Worker base URL (the **https://…workers.dev** address). At this stage, the login endpoint will return a configuration error because the GitHub App secrets are not set yet; that is expected.
+Do not add the Cloudflare API token to source files, workflow inputs, or the mobile dashboard.
 
 ## 2. Create and install a GitHub App
 
@@ -46,22 +45,21 @@ While signed in as **sakurachris0-max**:
 
 The workflow-dispatch API requires Actions repository permission **write** for GitHub App user access tokens. See [GitHub's workflow dispatch API documentation](https://docs.github.com/en/rest/actions/workflows?apiVersion=2026-03-10).
 
-## 3. Add Worker secrets
+## 3. Add GitHub App and session secrets
 
-From the Worker directory, add secrets without committing them:
+In **Settings → Secrets and variables → Actions**, add these three repository secrets:
 
-   ```bash
-   npx wrangler secret put GITHUB_APP_CLIENT_ID
-   npx wrangler secret put GITHUB_APP_CLIENT_SECRET
-   npx wrangler secret put SESSION_SECRET
-   ```
+- **GITHUB_APP_CLIENT_ID** — the Client ID from the GitHub App.
+- **GITHUB_APP_CLIENT_SECRET** — the Client Secret from the GitHub App.
+- **SESSION_SECRET** — a unique random value with at least 32 characters. Generate it with a password manager or a cryptographically secure random generator (for example, `openssl rand -base64 32`). Do not send it in chat or commit it.
 
-For SESSION_SECRET, generate at least 32 random characters, for example with **openssl rand -base64 32**. Use a unique value and keep it private. Redeploy after changing non-secret configuration if required.
+Then run **Deploy Mobile Dispatch Worker** again. It will update the Worker and configure the three secrets in Cloudflare. The Worker secrets are not printed in the workflow log.
 
 Check **<WORKER_URL>/api/health**; it should return **{"ok":true,"service":"open-browser-agent-dispatch"}**.
+
 ## 3. Connect the dashboard
 
-In **mobile/index.html**, set **DISPATCH_API_BASE** to the exact deployed Worker base URL (no trailing slash), commit the change, and wait for the GitHub Pages deployment. The frontend code is intentionally inert until this endpoint is configured.
+In **mobile/index.html**, set **DISPATCH_API_BASE** to the exact deployed Worker base URL (no trailing slash), commit the change, and wait for the GitHub Pages deployment. The frontend code is intentionally inert until this endpoint is configured. This is a one-line configuration change; do not put any token or secret into the file.
 
 ## 4. Verify safely
 
