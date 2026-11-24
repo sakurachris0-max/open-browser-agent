@@ -1,7 +1,9 @@
 export function sanitizeCanonicalUrl(value) {
   if (typeof value !== "string" || !value.trim()) return null;
+  const raw = value.trim();
+  if (raw.length > 2000) return null;
   try {
-    const parsed = new URL(value);
+    const parsed = new URL(raw);
     if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) return null;
     const normalized = parsed.href;
     return normalized.length <= 2000 ? normalized : null;
