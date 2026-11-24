@@ -26,5 +26,5 @@ test("escapes untrusted page text before placing it in Markdown", () => {
 test("summarizes failed runs and parse errors", () => {
   const summary = buildRunSummary({ status: "failed", error: "TASK_JSON is not valid JSON." });
   assert.match(summary, /FAILED/);
-  assert.match(summary, /TASK_JSON is not valid JSON/);
+  assert.match(summary, /TASK\\_JSON is not valid JSON/);
 });
