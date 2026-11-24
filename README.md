@@ -72,7 +72,7 @@ For development, run `npm run dev`.
 - `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 
-Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it.
+Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
 
 ## GitHub Actions cloud browser
