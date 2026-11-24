@@ -50,7 +50,7 @@ export function isPrivateIPv6(address) {
     prefix(32) === 0x20010db8n ||           // Documentation 2001:db8::/32
     prefix(32) === 0x20010000n ||           // Teredo 2001::/32
     prefix(16) === 0x2002n ||               // 6to4 2002::/16
-    prefix(96) === 0x64ff9b00000000000000n; // Well-known NAT64 prefix
+    prefix(96) === 0x64ff9b0000000000000000n; // Well-known NAT64 prefix
 }
 
 export async function assertPublicHttpUrl(value) {
