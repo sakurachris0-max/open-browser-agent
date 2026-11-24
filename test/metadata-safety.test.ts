@@ -13,7 +13,7 @@ test("rejects unsafe schemes and credential-bearing canonical URLs", () => {
   assert.equal(sanitizeCanonicalUrl("https://user:secret@example.com/"), null);
 });
 
-test("rejects malformed, empty, and oversized canonical values", () => {
+test("rejects malformed, empty, and oversized canonical values before URL parsing", () => {
   assert.equal(sanitizeCanonicalUrl("not a URL"), null);
   assert.equal(sanitizeCanonicalUrl("  "), null);
   assert.equal(sanitizeCanonicalUrl(`https://example.com/${"a".repeat(2000)}`), null);
