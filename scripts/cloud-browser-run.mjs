@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import { z } from "zod";
 import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
+import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
@@ -67,10 +68,7 @@ try {
   await context.route("**/*", async (route) => {
     try {
       const request = route.request();
-      if (!["GET", "HEAD"].includes(request.method())) {
-        throw new Error("Only read-only GET/HEAD browser requests are allowed.");
-      }
-      await assertPublicHttpUrl(request.url());
+      await assertReadOnlyPublicRequest(request, assertPublicHttpUrl);
       await route.continue();
     } catch (error) {
       blockedRequest = error instanceof Error ? error.message : String(error);
