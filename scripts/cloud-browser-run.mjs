@@ -55,9 +55,16 @@ try {
 
   await assertPublicHttpUrl(task.startUrl);
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  // Use one context-level policy so popups share the same request guard.
+  // Service workers are disabled because they can otherwise bypass normal routing.
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    serviceWorkers: "block",
+    acceptDownloads: false
+  });
+  const page = await context.newPage();
   let blockedRequest = null;
-  await page.route("**/*", async (route) => {
+  await context.route("**/*", async (route) => {
     try {
       const request = route.request();
       if (!["GET", "HEAD"].includes(request.method())) {
