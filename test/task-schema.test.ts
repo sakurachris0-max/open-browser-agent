@@ -7,6 +7,7 @@ const validTask = {
   steps: [
     { action: "extract_text", selector: "body", maxChars: 2000 },
     { action: "extract_links", limit: 5 },
+    { action: "extract_metadata" },
     { action: "screenshot" }
   ]
 };
