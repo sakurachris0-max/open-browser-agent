@@ -39,7 +39,7 @@ test("rejects empty plans and plans over the step limit", () => {
 });
 
 test("rejects payloads beyond the input size limit", () => {
-  assert.throws(() => parseTaskJson(" ".repeat(9001)), /9,000-character safety limit/);
+  assert.throws(() => parseTaskJson("x".repeat(9001)), /9,000-character safety limit/);
 });
 
 test("rejects empty input instead of silently interpreting it as a task", () => {
