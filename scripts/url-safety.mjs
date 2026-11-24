@@ -43,13 +43,14 @@ export function isPrivateIPv6(address) {
   if (value === null) return true;
   const prefix = (bits) => value >> BigInt(128 - bits);
   return value === 0n || value === 1n ||
-    prefix(7) === 0x7en ||                 // Unique-local fc00::/7
-    prefix(10) === 0x3fan ||               // Link-local fe80::/10
-    prefix(8) === 0xffn ||                  // Multicast ff00::/8
-    prefix(96) === 0xffffn ||               // IPv4-mapped; blocked conservatively
-    prefix(32) === 0x20010db8n ||           // Documentation 2001:db8::/32
-    prefix(32) === 0x20010000n ||           // Teredo 2001::/32
-    prefix(16) === 0x2002n ||               // 6to4 2002::/16
+    prefix(3) !== 0x1n ||                    // Only global-unicast 2000::/3 is accepted
+    prefix(7) === 0x7en ||                   // Unique-local fc00::/7
+    prefix(10) === 0x3fan ||                 // Link-local fe80::/10
+    prefix(8) === 0xffn ||                   // Multicast ff00::/8
+    prefix(96) === 0xffffn ||                // IPv4-mapped; blocked conservatively
+    prefix(32) === 0x20010db8n ||            // Documentation 2001:db8::/32
+    prefix(32) === 0x20010000n ||            // Teredo 2001::/32
+    prefix(16) === 0x2002n ||                // 6to4 2002::/16
     prefix(96) === 0x64ff9b0000000000000000n; // Well-known NAT64 prefix
 }
 
