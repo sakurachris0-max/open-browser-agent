@@ -17,11 +17,11 @@ function boundedString(value, maxLength) {
 export function sanitizeMetadataResult(value) {
   const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const headings = Array.isArray(source.headings)
-    ? source.headings.slice(0, 20).flatMap((heading) => {
+    ? source.headings.flatMap((heading) => {
       if (!heading || typeof heading !== "object" || ![1, 2, 3].includes(heading.level)) return [];
       const text = boundedString(heading.text, 300);
       return text ? [{ level: heading.level, text }] : [];
-    })
+    }).slice(0, 20)
     : [];
 
   return {
