@@ -59,6 +59,8 @@ test("Worker health endpoint exposes only non-sensitive service status", async (
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
   assert.deepEqual(await response.json(), { ok: true, service: "open-browser-agent-dispatch" });
+  const direct = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/health"), env);
+  assert.equal(direct.status, 200);
 });
 
 test("Worker rejects browser origins other than the GitHub Pages site", async () => {
