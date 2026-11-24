@@ -21,23 +21,25 @@ Open PowerShell (not Command Prompt) and run:
     nvidia-smi
 
 Record:
-- Windows version (Ollama's current Windows guide lists Windows 10 22H2 or newer).
+- Windows version.
 - Total system RAM.
 - NVIDIA GPU name and Memory-Total (VRAM).
 - NVIDIA driver version.
 
-If nvidia-smi is not recognized, open Task Manager → Performance → GPU to identify the card and its dedicated GPU memory, then update/install the NVIDIA driver from NVIDIA's official site. Current Ollama Windows guidance lists NVIDIA driver 551.61 or newer. GPU support also depends on compute capability; see https://docs.ollama.com/gpu.
+If nvidia-smi is not recognized, open Task Manager → Performance → GPU to identify the card and its dedicated GPU memory, then check the NVIDIA driver. GPU support also depends on compute capability; see https://docs.ollama.com/gpu.
 
 Do not download a large model until RAM and VRAM are known.
 
-## 2. Install Ollama
+## 2. Verify the existing Ollama installation
 
-1. Download the Windows installer from https://ollama.com/download.
-2. Install and launch Ollama.
-3. Open PowerShell and verify:
+Ollama is already installed on this laptop, so do not reinstall it.
+
+Open PowerShell and run:
 
     ollama --version
     ollama list
+
+The first command confirms the CLI is available. The second lists models already installed locally. If the model list is empty, leave it empty for now; select a suitable tool-capable model only after checking RAM and VRAM.
 
 Ollama's local API normally listens on http://localhost:11434. Keep it local; do not expose the port to the public internet.
 
@@ -45,28 +47,24 @@ Ollama's local API normally listens on http://localhost:11434. Keep it local; do
 
 Goose relies heavily on tool calling. Choose a model that explicitly supports tool calling; ordinary chat-only models may not operate MCP extensions reliably.
 
-After checking the hardware, choose an appropriately sized Qwen model from Ollama's tool-capable model catalogue: https://ollama.com/search?c=tools.
+After checking the hardware and the output of `ollama list`, choose an appropriately sized model from Ollama's tool-capable model catalogue: https://ollama.com/search?c=tools.
 
-A conservative first test, if the machine has enough RAM/VRAM, is:
+Do not run a generic model-download command yet. The exact model tag and quantization must fit the laptop's available RAM/VRAM. Avoid duplicate downloads if a suitable model is already installed.
 
-    ollama run qwen2.5
-
-This command downloads the model if needed and starts an interactive test. The exact model tag and quantization should be chosen after checking available RAM/VRAM. Do not assume that a large model will fit on every NVIDIA card.
-
-## 4. Install Goose Desktop
+## 4. Install Goose Desktop and connect it to Ollama
 
 1. Download Goose Desktop for Windows from https://block.github.io/goose/.
 2. Install and open it.
-3. In Settings → Models, choose Ollama as the provider if shown.
-4. Use the local endpoint http://localhost:11434.
-5. Select the model that is actually installed in Ollama.
+3. Open Settings → Models and select Ollama as the provider.
+4. Use the local endpoint http://localhost:11434 if Goose asks for an endpoint.
+5. Goose should detect locally installed Ollama models automatically; select the intended installed model.
 6. Send a simple prompt to confirm local inference works.
 
-Goose's official provider documentation explains local Ollama setup and model selection: https://goose-docs.ai/docs/getting-started/providers/.
+Goose's official provider documentation explains local Ollama setup and automatic model detection: https://goose-docs.ai/docs/getting-started/providers/.
 
 ## 5. Build Open Browser Agent on this PC
 
-Install Node.js 20+ from https://nodejs.org/ and Git from https://git-scm.com/.
+Install Node.js 20+ from https://nodejs.org/ and Git from https://git-scm.com/ if they are not already installed.
 
 In PowerShell:
 
@@ -81,6 +79,8 @@ Confirm that dist/server.js exists:
     Test-Path .\dist\server.js
 
 Expected result: True.
+
+If the repository already exists locally, enter its folder and run `git pull` before the install/build commands instead of cloning it again.
 
 ## 6. Add Open Browser Agent to Goose
 
@@ -130,7 +130,8 @@ Do not test with a logged-in account or submit forms during initial verification
 
 ## 9. Troubleshooting
 
-- ollama not found: restart PowerShell after installing Ollama.
+- ollama not found: restart PowerShell and check that the Ollama installation is on PATH; do not reinstall until the cause is clear.
+- No model appears in Goose: confirm Ollama is running, run `ollama list`, then refresh/reopen Goose's model selection.
 - NVIDIA GPU not detected: check nvidia-smi, the driver version and Ollama's GPU compatibility documentation.
 - Goose cannot call tools: verify the extension is enabled, command is node, script path is absolute, and dist/server.js exists.
 - Chromium missing: run npx playwright install chromium again.
