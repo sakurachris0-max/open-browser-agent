@@ -76,6 +76,12 @@ For development, run `npm run dev`.
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
 
+## Mobile control dashboard
+
+A static, mobile-first dashboard is available at `mobile/index.html`. It prepares validated read-only task JSON in the browser and links to the manual Cloud Browser Agent workflow and run history. It stores no GitHub token and does not dispatch workflows itself.
+
+Deployment uses `.github/workflows/deploy-mobile-dashboard.yml`. In repository **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. After the deployment workflow succeeds, the dashboard is available at `https://sakurachris0-max.github.io/open-browser-agent/`.
+
 ## GitHub Actions cloud browser
 
 The repository also includes a manually triggered cloud browser workflow. It launches an isolated Chromium session on a GitHub-hosted runner and accepts either a basic public-URL inspection or a validated, read-only task plan prepared by ChatGPT. It uploads a JSON report plus a screenshot. It works while the Windows PC is off and does not use local Ollama or an OpenAI API key.
