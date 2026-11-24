@@ -14,6 +14,9 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       <body>
         <h1>MCP browser control works</h1>
         <a href="/next">Next page</a>
+        <a href="javascript:alert(1)">Unsafe scheme</a>
+        <a href="https://user:secret@example.com/">Credential URL</a>
+        <a href="https://example.com/${"x".repeat(2100)}">Oversized URL</a>
         <label for="message">Message</label>
         <input id="message" />
         <button id="send" type="button">Send</button>
@@ -87,6 +90,12 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(linksText, /\/next/);
+    assert.doesNotMatch(linksText, /javascript:|user:secret|Oversized URL/);
+    const parsedLinks = JSON.parse(linksText);
+    assert.ok(parsedLinks.every((link: { text: string; href: string }) =>
+      link.text.length <= 300 && link.href.length <= 2000 &&
+      ["http:", "https:"].includes(new URL(link.href).protocol)
+    ));
 
     const screenshot = await client.callTool({ name: "browser_screenshot", arguments: {} });
     assert.ok(screenshot.content.some((part) => part.type === "image"), "MCP screenshot must return an image");
