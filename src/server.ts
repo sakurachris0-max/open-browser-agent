@@ -17,9 +17,11 @@ let activeSession = randomUUID();
 async function ensureBrowser(): Promise<Page> {
   if (context && page && !page.isClosed()) return page;
   await mkdir(profileDir, { recursive: true });
+  const readOnly = process.env.OBA_READ_ONLY === "true";
   context = await chromium.launchPersistentContext(profileDir, {
     headless: process.env.OBA_HEADLESS !== "false",
-    viewport: { width: 1440, height: 900 }
+    viewport: { width: 1440, height: 900 },
+    serviceWorkers: readOnly ? "block" : "allow"
   });
   if (process.env.OBA_READ_ONLY === "true") {
     await context.route("**/*", async (route) => {
