@@ -1,0 +1,8 @@
+name = "open-browser-agent-dispatch"
+main = "src/index.js"
+compatibility_date = "2026-11-24"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = "https://sakurachris0-max.github.io"
+FRONTEND_URL = "https://sakurachris0-max.github.io/open-browser-agent/"
