@@ -1,3 +1,90 @@
 # Open Browser Agent
 
-MVP scaffold in progress.
+An independent, self-hostable browser automation service built on Playwright and the Model Context Protocol (MCP). It provides a local persistent Chromium session and composable tools to navigate, inspect and interact with web pages.
+
+This is an original implementation. It is not affiliated with TinyFish and does not copy TinyFish's proprietary hosted service.
+
+## Current status
+
+**Early MVP — local browser control.** The first version exposes browser lifecycle, navigation, page snapshots, CSS-selector interaction, waits, link extraction and screenshots. It does not yet provide a hosted browser fleet, search API, CAPTCHA solving, stealth/evasion or a self-directed LLM planner. The connected assistant supplies the reasoning loop by calling MCP tools.
+
+## Requirements
+
+- Node.js 20+
+- npm
+- Chromium installed by Playwright
+- An MCP-compatible client
+
+## Install
+
+```bash
+git clone https://github.com/sakurachris0-max/open-browser-agent.git
+cd open-browser-agent
+npm install
+npx playwright install chromium
+npm run build
+```
+
+## Run
+
+```bash
+npm start
+```
+
+The server communicates over MCP stdio. Add it to your MCP client with the absolute path to the built entry point:
+
+```json
+{
+  "mcpServers": {
+    "open-browser-agent": {
+      "command": "node",
+      "args": ["/absolute/path/to/open-browser-agent/dist/server.js"]
+    }
+  }
+}
+```
+
+For development, run `npm run dev`.
+
+## Available MCP tools
+
+| Tool | Purpose |
+|---|---|
+| `browser_open` | Start or reconnect to the persistent browser profile |
+| `browser_navigate` | Navigate to an HTTP(S) URL |
+| `browser_snapshot` | Read title, URL and visible page text |
+| `browser_click` | Click the first CSS selector match |
+| `browser_fill` | Fill a form control |
+| `browser_wait` | Wait for a selector to become visible |
+| `browser_links` | Extract links from the current page |
+| `browser_screenshot` | Return a viewport screenshot |
+| `browser_status` | Inspect session status |
+| `browser_close` | Close browser while retaining its profile |
+
+## Configuration
+
+- `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
+- `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
+
+Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it.
+
+## Development
+
+Run `npm run check` for TypeScript compilation and unit tests. GitHub Actions runs the same checks on pushes and pull requests.
+
+## REA (optional)
+
+REA is a separate reverse-engineering tool and is not required by this browser agent. See [docs/rea-setup.md](docs/rea-setup.md) for its official installation route. A skill or repository file does not activate REA inside ChatGPT.
+
+## Roadmap
+
+1. Accessibility-tree snapshots and semantic locators.
+2. Multi-tab and named-session support.
+3. Deterministic workflow runner with per-step progress and cancellation.
+4. Search and structured extraction adapters.
+5. Approval gates for sensitive actions and an append-only audit log.
+6. Expanded browser and MCP integration tests.
+
+## License
+
+MIT
