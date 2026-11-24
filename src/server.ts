@@ -21,6 +21,16 @@ async function ensureBrowser(): Promise<Page> {
     headless: process.env.OBA_HEADLESS !== "false",
     viewport: { width: 1440, height: 900 }
   });
+  if (process.env.OBA_READ_ONLY === "true") {
+    await context.route("**/*", async (route) => {
+      const method = route.request().method();
+      if (method !== "GET" && method !== "HEAD") {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      await route.continue();
+    });
+  }
   page = context.pages()[0] ?? await context.newPage();
   activeSession = randomUUID();
   return page;
@@ -83,7 +93,7 @@ server.registerTool("browser_wait", {
 });
 
 server.registerTool("browser_links", {
-  description: "Extract links from the current page.",
+  description: "Extract bounded HTTP(S) links from the current page; unsafe schemes and credential-bearing URLs are discarded.",
   inputSchema: { limit: z.number().int().min(1).max(200).optional() }
 }, async ({ limit }) => {
   const p = currentPage();
