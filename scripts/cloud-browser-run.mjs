@@ -73,6 +73,23 @@ try {
       } else if (step.action === "extract_text") {
         const text = await page.locator(step.selector).first().innerText({ timeout: 15000 });
         result = { selector: step.selector, text: text.slice(0, step.maxChars ?? 4000) };
+      } else if (step.action === "extract_metadata") {
+        result = await page.evaluate(() => {
+          const meta = (name) => document.querySelector(`meta[name="${name}"], meta[property="${name}"]`)?.getAttribute("content")?.trim().slice(0, 1000) ?? null;
+          const canonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
+          const headings = Array.from(document.querySelectorAll("h1, h2, h3")).slice(0, 20).map((node) => ({
+            level: Number(node.tagName.slice(1)),
+            text: (node.textContent ?? "").trim().replace(/\\s+/g, " ").slice(0, 300)
+          })).filter((heading) => heading.text);
+          return {
+            title: document.title.slice(0, 500),
+            description: meta("description"),
+            openGraphTitle: meta("og:title"),
+            openGraphDescription: meta("og:description"),
+            canonical,
+            headings
+          };
+        });
       } else if (step.action === "extract_links") {
         const locator = step.selector ? page.locator(step.selector).first().locator("a[href]") : page.locator("a[href]");
         const links = await locator.evaluateAll((nodes) => nodes.slice(0, 50).map((node) => ({
