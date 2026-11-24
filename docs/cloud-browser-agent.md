@@ -9,11 +9,11 @@ This workflow runs Chromium on a GitHub-hosted Ubuntu runner. It does not requir
 3. Tap **Run workflow**.
 4. Keep the default task JSON empty and enter a public URL in `target_url`.
 5. Start the workflow and open the resulting run.
-6. When it finishes, download `cloud-browser-results-<run-id>`.
+6. Read the automatically generated **Run summary** on the workflow page, or download `cloud-browser-results-<run-id>`.
 
 ## Run a ChatGPT-prepared task
 
-ChatGPT can prepare a small JSON plan. Paste it into the optional `task_json` field (maximum 9,000 characters). Example:
+ChatGPT can prepare a small JSON plan. Paste it into the optional `task_json` field (maximum 9,000 characters). On mobile, a single-line JSON value is recommended to reduce accidental duplicate paste content. Example:
 
 ```json
 {
@@ -35,6 +35,10 @@ Supported actions are deliberately read-only:
 - `screenshot`: capture the current page.
 
 A task must contain `startUrl` and between 1 and 12 steps. Each step is validated against a strict schema. Unknown fields and actions are rejected. Clicks, form filling, logins, purchases, sending messages, account changes, downloads and destructive actions are intentionally not supported.
+
+## Automatic run summary and results
+
+Each run now writes `report.json`, `summary.md`, and `browser.png`. The human-readable summary is also appended to the GitHub Actions **job summary**, so it can be reviewed directly on the run page without downloading the artifact. It includes status, requested/final URL, page title, HTTP status, per-step outcomes, a bounded text excerpt, and up to ten extracted links. Page-derived text is escaped before Markdown rendering.
 
 ## Results
 
