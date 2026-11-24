@@ -63,6 +63,7 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 const $=id=>document.getElementById(id);let current="";
 $("task").addEventListener("change",()=>{$("selectorWrap").hidden=!["text","links"].includes($("task").value)});
 function build(){
+ current="";$("copy").disabled=true;
  const raw=$("url").value.trim();let u;try{u=new URL(raw)}catch{$("json").textContent="Bitte eine gültige vollständige URL eingeben.";return}
  if(!["http:","https:"].includes(u.protocol)||u.username||u.password){$("json").textContent="Nur HTTP/HTTPS-URLs ohne eingebettete Zugangsdaten sind erlaubt.";return}
  const mode=$("task").value,sel=$("selector").value.trim()||"body";let steps;
