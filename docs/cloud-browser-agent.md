@@ -49,7 +49,8 @@ The artifact contains:
 
 ## Safety and limitations
 
-- Only HTTP and HTTPS URLs are accepted; embedded credentials and local/private network targets are blocked.
+- Only HTTP and HTTPS URLs are accepted; embedded credentials, local/private targets, and known special-use IPv4/IPv6 ranges are blocked. DNS hostnames are checked against all returned address records before navigation and for browser requests.
+- URL safety rules are isolated in `scripts/url-safety.mjs` and covered by automated tests for private/reserved IPv4, private/transition IPv6, unsafe schemes, credentials, local hosts, and public IP literals.
 - Only GET and HEAD browser requests are allowed. The workflow is intended for public, unauthenticated pages.
 - Website scripts still execute in Chromium. Do not use this workflow for sensitive sites or pages that expose private information.
 - ChatGPT does not start the workflow automatically in this free, manual handoff design. It prepares the JSON; you paste it into GitHub Actions and start the run.
