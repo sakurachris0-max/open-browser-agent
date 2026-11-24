@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Cloudflare-Einrichtung für Open Browser Agent direkt auf Android.">
+<title>Cloudflare auf Android · Open Browser Agent</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#29384e;--muted:#9aabc2;--text:#eef4ff;--accent:#70a7ff;--good:#83d6ad}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2c,var(--bg) 340px);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:720px;margin:auto;padding:24px 16px 56px}h1{font-size:clamp(26px,7vw,36px);line-height:1.12;margin:8px 0}h2{font-size:19px;margin:0 0 10px}.muted{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0}.button{display:block;text-align:center;text-decoration:none;background:var(--accent);color:#071326;font-weight:750;border-radius:12px;padding:13px 16px;margin-top:10px}.secondary{background:#26364e;color:var(--text);border:1px solid #3a4d68}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#1d3a32;color:#a9edcb;font-size:12px;font-weight:700}li{margin:8px 0}.code{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111e;border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,monospace}a{color:#a9caff}footer{font-size:12px;color:var(--muted);margin-top:24px}
+</style>
+</head>
+<body><main>
+<p class="muted"><a href="./index.html">← Open Browser Agent</a></p>
+<span class="pill">Android-Einrichtung</span>
+<h1>Cloudflare mit Open Browser Agent verbinden</h1>
+<p class="muted">Diese Seite ist die mobile Einrichtungszentrale. Worker-Deployment, Handy-Steuerung und Cloudflare MCP sind drei getrennte Bausteine.</p>
+<section class="card">
+<h2>1 · Browser-Aufträge vom Handy starten</h2>
+<p>Die GitHub-Pages-Steuerzentrale erstellt sichere, lesende Browser-Aufträge. Nach Einrichtung des Workers und der GitHub-App kannst du sie direkt vom Android-Handy starten. Der Browser läuft auf GitHub Actions – dein Laptop muss dafür nicht eingeschaltet sein.</p>
+<a class="button" href="./index.html">Mobile Steuerzentrale öffnen</a>
+<a class="button secondary" href="https://github.com/sakurachris0-max/open-browser-agent/actions/workflows/deploy-mobile-dispatch-worker.yml">Worker über GitHub bereitstellen</a>
+</section>
+<section class="card">
+<h2>2 · Einmalige Cloudflare-Worker-Einrichtung</h2>
+<ol>
+<li>Cloudflare-Konto und Account-ID bereithalten.</li>
+<li>Cloudflare-API-Token für den Worker-Deploy erzeugen.</li>
+<li>Token und Account-ID als GitHub Actions Secrets hinterlegen – niemals hier in die Webseite eintragen.</li>
+<li>Workflow „Deploy Mobile Dispatch Worker“ starten.</li>
+<li>Danach GitHub-App und drei Worker-Secrets gemäß vollständiger Anleitung einrichten.</li>
+</ol>
+<a class="button" href="https://dash.cloudflare.com/">Cloudflare-Dashboard öffnen</a>
+<a class="button secondary" href="https://github.com/sakurachris0-max/open-browser-agent/blob/main/docs/mobile-direct-dispatch.md">Vollständige Worker-Anleitung</a>
+</section>
+<section class="card">
+<h2>3 · Cloudflare MCP für KI-Agenten</h2>
+<p>Der offizielle Cloudflare-MCP-Endpunkt lautet:</p>
+<div class="code">https://mcp.cloudflare.com/mcp</div>
+<p>Cloudflare veröffentlicht außerdem diese globale Skill-Installation für kompatible Agenten:</p>
+<div class="code">npx -y skills add cloudflare/skills --skill '*' --yes --global</div>
+<p class="muted">MCP benötigt eine MCP-fähige Host-App mit OAuth-Unterstützung. Eine normale Android-Browserseite kann den MCP-Server nicht direkt als Agent verwenden. Cloudflare führt Goose derzeit nicht als Client in seiner Setup-Anleitung auf; deshalb wird hier keine unbestätigte Goose-Konfiguration vorgetäuscht.</p>
+<a class="button secondary" href="https://developers.cloudflare.com/agent-setup/prompt.md">Offizielle Cloudflare-Agent-Anleitung</a>
+</section>
+<section class="card">
+<h2>4 · Drei getrennte Verbindungen</h2>
+<ul>
+<li><strong>Deploy:</strong> Cloudflare API-Token + Account-ID als GitHub Secrets.</li>
+<li><strong>Handy-Dispatch:</strong> GitHub-App OAuth + kurzlebige Worker-Sitzung.</li>
+<li><strong>Cloudflare MCP:</strong> Cloudflare OAuth im MCP-fähigen KI-Agenten.</li>
+</ul>
+<p class="muted">Eine erfolgreiche Verbindung ersetzt nicht die jeweils anderen Einrichtungsschritte.</p>
+</section>
+<footer>Open Browser Agent · Mobile Cloudflare Setup · Keine Tokens oder Zugangsdaten werden auf dieser Seite abgefragt oder gespeichert.</footer>
+</main></body></html>
