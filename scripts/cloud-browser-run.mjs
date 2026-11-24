@@ -156,7 +156,7 @@ try {
     await page.screenshot({ path: `${outputDir}/browser.png`, fullPage: true });
   }
   const success = results.length === task.steps.length && results.every((item) => item.ok) && !blockedRequest;
-  report = {
+  const report = {
     status: success ? "success" : "failed",
     requestedUrl: task.startUrl,
     finalUrl: page.url(),
@@ -169,7 +169,7 @@ try {
   await saveReport(report);
   if (!success) process.exitCode = 1;
 } catch (error) {
-  report = { status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
+  const report = { status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
   await saveReport(report);
   process.exitCode = 1;
 } finally {
