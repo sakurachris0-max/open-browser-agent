@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encryptSession, decryptSession, validateTaskJson } from "../src/index.js";
+import worker, { encryptSession, decryptSession, validateTaskJson } from "../src/index.js";
 
 const goodTask = JSON.stringify({
   startUrl: "https://example.com",
@@ -49,4 +49,47 @@ test("rejects expired and non-owner sessions", async () => {
   await assert.rejects(() => decryptSession(expired, secret), /expired or invalid/);
   const wrongUser = await encryptSession({ accessToken: "ghu_test", login: "someone-else", exp: Math.floor(Date.now() / 1000) + 60 }, secret);
   await assert.rejects(() => decryptSession(wrongUser, secret), /expired or invalid/);
+});
+
+const origin = "https://sakurachris0-max.github.io";
+const env = { ALLOWED_ORIGIN: origin };
+
+test("Worker health endpoint exposes only non-sensitive service status", async () => {
+  const response = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/health", { headers: { Origin: origin } }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.deepEqual(await response.json(), { ok: true, service: "open-browser-agent-dispatch" });
+});
+
+test("Worker rejects browser origins other than the GitHub Pages site", async () => {
+  const response = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/dispatch", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ task_json: goodTask })
+  }), env);
+  assert.equal(response.status, 403);
+});
+
+test("Worker preflight allows only the configured dashboard origin", async () => {
+  const allowed = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/dispatch", {
+    method: "OPTIONS",
+    headers: { Origin: origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type" }
+  }), env);
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), origin);
+  const blocked = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/dispatch", {
+    method: "OPTIONS",
+    headers: { Origin: "https://attacker.example" }
+  }), env);
+  assert.equal(blocked.status, 403);
+});
+
+test("Worker refuses dispatch without an authenticated GitHub session", async () => {
+  const response = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/dispatch", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ task_json: goodTask })
+  }), env);
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /Sign in with GitHub/);
 });
