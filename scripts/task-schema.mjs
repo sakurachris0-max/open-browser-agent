@@ -6,6 +6,7 @@ const stepSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("wait"), selector, timeoutMs: z.number().int().min(100).max(30000).optional() }).strict(),
   z.object({ action: z.literal("extract_text"), selector, maxChars: z.number().int().min(100).max(8000).optional() }).strict(),
   z.object({ action: z.literal("extract_links"), selector: selector.optional(), limit: z.number().int().min(1).max(50).optional() }).strict(),
+  z.object({ action: z.literal("extract_metadata") }).strict(),
   z.object({ action: z.literal("screenshot") }).strict()
 ]);
 
