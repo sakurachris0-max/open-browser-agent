@@ -16,7 +16,7 @@ test("blocks private and special-use IPv4 ranges", () => {
 
 test("blocks private, transition and special-use IPv6 ranges", () => {
   for (const address of [
-    "::", "::1", "fc00::1", "fd12:3456::1", "fe80::1", "ff02::1",
+    "::", "::1", "::192.0.2.1", "100::1", "fc00::1", "fd12:3456::1", "fe80::1", "ff02::1",
     "2001:db8::1", "2001::1", "2002:a9fe:a9fe::1",
     "::ffff:192.168.1.1", "64:ff9b::a9fe:a9fe"
   ]) assert.equal(isPrivateIPv6(address), true, address);
