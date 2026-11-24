@@ -74,6 +74,13 @@ For development, run `npm run dev`.
 
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it.
 
+
+## GitHub Actions cloud browser
+
+The repository also includes a manually triggered cloud browser workflow. It launches an isolated Chromium session on a GitHub-hosted runner, inspects a public URL, and uploads a JSON report plus a screenshot. It works while the Windows PC is off and does not use local Ollama.
+
+See [docs/cloud-browser-agent.md](docs/cloud-browser-agent.md) for mobile launch instructions and current limitations. This first cloud milestone is a deterministic browser inspector, not yet an autonomous AI planner; sessions are ephemeral and no login or sensitive actions should be used.
+
 ## Development
 
 Run `npm run check` for TypeScript compilation and unit tests. GitHub Actions runs the same checks on pushes and pull requests.
