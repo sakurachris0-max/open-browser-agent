@@ -76,7 +76,18 @@ try {
       } else if (step.action === "extract_metadata") {
         result = await page.evaluate(() => {
           const meta = (name) => document.querySelector(`meta[name="${name}"], meta[property="${name}"]`)?.getAttribute("content")?.trim().slice(0, 1000) ?? null;
-          const canonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
+          const rawCanonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
+          let canonical = null;
+          if (rawCanonical) {
+            try {
+              const parsedCanonical = new URL(rawCanonical);
+              if ((parsedCanonical.protocol === "http:" || parsedCanonical.protocol === "https:") && !parsedCanonical.username && !parsedCanonical.password) {
+                canonical = parsedCanonical.href.slice(0, 2000);
+              }
+            } catch {
+              canonical = null;
+            }
+          }
           const headings = Array.from(document.querySelectorAll("h1, h2, h3")).slice(0, 20).map((node) => ({
             level: Number(node.tagName.slice(1)),
             text: (node.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 300)
