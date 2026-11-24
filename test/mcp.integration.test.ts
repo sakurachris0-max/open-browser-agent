@@ -26,12 +26,17 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
         <p id="service-worker-status">Not checked</p>
         <script>
           if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("/sw.js")
-              .then(() => document.querySelector("#service-worker-status").textContent = "Service worker registered")
-              .catch(() => {
-                document.querySelector("#service-worker-status").textContent = "Service worker blocked";
-                document.querySelector("#service-worker-status").setAttribute("data-blocked", "true");
-              });
+            Promise.race([
+              navigator.serviceWorker.register("/sw.js").then(() => true).catch(() => false),
+              new Promise(resolve => setTimeout(() => resolve(false), 1500))
+            ]).then(registered => {
+              document.querySelector("#service-worker-status").textContent =
+                registered ? "Service worker registered" : "Service worker blocked";
+              if (!registered) document.querySelector("#service-worker-status").setAttribute("data-blocked", "true");
+            });
+          } else {
+            document.querySelector("#service-worker-status").textContent = "Service worker unavailable";
+            document.querySelector("#service-worker-status").setAttribute("data-blocked", "true");
           }
           document.querySelector("#send").addEventListener("click", () => {
             document.querySelector("#output").textContent =
