@@ -44,6 +44,8 @@ The server communicates over MCP stdio. Add it to your MCP client with the absol
 }
 ```
 
+For detailed Claude Desktop and Claude Code instructions, including first-connection checks and security guidance, see [docs/claude-client-setup.md](docs/claude-client-setup.md).
+
 For development, run `npm run dev`.
 
 ## Available MCP tools
