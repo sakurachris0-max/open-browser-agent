@@ -120,4 +120,61 @@ server.registerTool("browser_close", {
   return { content: [{ type: "text", text: "Browser context closed. Persistent profile retained." }] };
 });
 
+
+server.registerTool("browser_accessibility_snapshot", {
+  description: "Return Playwright's accessibility snapshot for the current page.",
+  inputSchema: { maxChars: z.number().int().min(500).max(30000).optional() }
+}, async ({ maxChars }) => {
+  const p = currentPage();
+  const snapshot = await p.locator("body").ariaSnapshot();
+  return { content: [{ type: "text", text: JSON.stringify({ url: p.url(), title: await p.title(), accessibility: snapshot.slice(0, maxChars ?? 16000) }) }] };
+});
+
+const WorkflowStep = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("navigate"), url: z.string().url() }),
+  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000) }),
+  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000) }),
+  z.object({ action: z.literal("wait"), selector: z.string().min(1).max(1000), timeoutMs: z.number().int().min(100).max(60000).optional() }),
+  z.object({ action: z.literal("snapshot"), maxChars: z.number().int().min(500).max(30000).optional() })
+]);
+
+server.registerTool("browser_run_steps", {
+  description: "Execute a bounded sequence of browser actions in order; stops on the first failed step and returns a trace.",
+  inputSchema: { steps: z.array(WorkflowStep).min(1).max(25) }
+}, async ({ steps }) => {
+  const runId = randomUUID();
+  const results: Array<{ index: number; action: string; ok: boolean; result?: unknown; error?: string }> = [];
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index]!;
+    try {
+      let result: unknown;
+      if (step.action === "navigate") {
+        const target = validateTargetUrl(step.url);
+        const p = await ensureBrowser();
+        await p.goto(target.href, { waitUntil: "domcontentloaded", timeout: 45000 });
+        result = { url: p.url(), title: await p.title() };
+      } else if (step.action === "click") {
+        const p = currentPage();
+        await p.locator(step.selector).first().click({ timeout: 15000 });
+        result = { url: p.url(), title: await p.title() };
+      } else if (step.action === "fill") {
+        await currentPage().locator(step.selector).first().fill(step.value, { timeout: 15000 });
+        result = { filled: step.selector };
+      } else if (step.action === "wait") {
+        await currentPage().locator(step.selector).first().waitFor({ state: "visible", timeout: step.timeoutMs ?? 15000 });
+        result = { visible: step.selector };
+      } else {
+        const p = currentPage();
+        result = { url: p.url(), title: await p.title(), text: (await p.locator("body").innerText()).slice(0, step.maxChars ?? 8000) };
+      }
+      results.push({ index, action: step.action, ok: true, result });
+    } catch (error) {
+      results.push({ index, action: step.action, ok: false, error: error instanceof Error ? error.message : String(error) });
+      break;
+    }
+  }
+  const success = results.length === steps.length && results.every(item => item.ok);
+  return { content: [{ type: "text", text: JSON.stringify({ runId, status: success ? "completed" : "failed", completedSteps: results.length, totalSteps: steps.length, results }) }], isError: !success };
+});
+
 await server.connect(new StdioServerTransport());
