@@ -4,10 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: "Public HTTP(S) website to inspect"
+        description: "Public HTTP(S) website to inspect when no task JSON is supplied"
         required: true
         type: string
         default: "https://example.com"
+      task_json:
+        description: "Optional ChatGPT-generated read-only task JSON (max 9,000 characters)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -18,7 +23,7 @@ concurrency:
 
 jobs:
   browser:
-    name: Run Chromium in GitHub Actions
+    name: Run safe read-only Chromium task
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,9 +44,10 @@ jobs:
       - name: Prepare output directory
         run: mkdir -p artifacts
 
-      - name: Inspect public website
+      - name: Execute validated browser task
         env:
           TARGET_URL: ${{ inputs.target_url }}
+          TASK_JSON: ${{ inputs.task_json }}
           ARTIFACT_DIR: artifacts
         run: node scripts/cloud-browser-run.mjs
 
