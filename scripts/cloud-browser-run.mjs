@@ -4,24 +4,12 @@ import { z } from "zod";
 import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
+import { parseTaskJson } from "./task-schema.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
 const outputDir = process.env.ARTIFACT_DIR ?? "artifacts";
 const runUrl = process.env.GITHUB_RUN_URL ?? "";
-
-const selector = z.string().min(1).max(1000);
-const stepSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("navigate"), url: z.string().url() }).strict(),
-  z.object({ action: z.literal("wait"), selector, timeoutMs: z.number().int().min(100).max(30000).optional() }).strict(),
-  z.object({ action: z.literal("extract_text"), selector, maxChars: z.number().int().min(100).max(8000).optional() }).strict(),
-  z.object({ action: z.literal("extract_links"), selector: selector.optional(), limit: z.number().int().min(1).max(50).optional() }).strict(),
-  z.object({ action: z.literal("screenshot") }).strict()
-]);
-const taskSchema = z.object({
-  startUrl: z.string().url(),
-  steps: z.array(stepSchema).min(1).max(12)
-}).strict();
 
 async function saveReport(report) {
   await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
@@ -37,13 +25,7 @@ await mkdir(outputDir, { recursive: true });
 try {
   let task;
   if (rawTask.trim()) {
-    if (rawTask.length > 9000) throw new Error("TASK_JSON exceeds the 9,000-character safety limit.");
-    let parsed;
-    try { parsed = JSON.parse(rawTask); }
-    catch { throw new Error("TASK_JSON is not valid JSON. Paste the complete JSON as one line, without surrounding quotes."); }
-    const validated = taskSchema.safeParse(parsed);
-    if (!validated.success) throw new Error(`TASK_JSON does not match the supported read-only schema: ${validated.error.issues.map((issue) => issue.message).join("; ")}`);
-    task = validated.data;
+    task = parseTaskJson(rawTask);
   } else {
     task = {
       startUrl: rawUrl,
