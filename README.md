@@ -53,11 +53,13 @@ For development, run `npm run dev`.
 | `browser_open` | Start or reconnect to the persistent browser profile |
 | `browser_navigate` | Navigate to an HTTP(S) URL |
 | `browser_snapshot` | Read title, URL and visible page text |
+| `browser_accessibility_snapshot` | Read the accessibility tree for semantic page understanding |
 | `browser_click` | Click the first CSS selector match |
 | `browser_fill` | Fill a form control |
 | `browser_wait` | Wait for a selector to become visible |
 | `browser_links` | Extract links from the current page |
 | `browser_screenshot` | Return a viewport screenshot |
+| `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace |
 | `browser_status` | Inspect session status |
 | `browser_close` | Close browser while retaining its profile |
 
@@ -78,12 +80,11 @@ REA is a separate reverse-engineering tool and is not required by this browser a
 
 ## Roadmap
 
-1. Accessibility-tree snapshots and semantic locators.
-2. Multi-tab and named-session support.
-3. Deterministic workflow runner with per-step progress and cancellation.
-4. Search and structured extraction adapters.
-5. Approval gates for sensitive actions and an append-only audit log.
-6. Expanded browser and MCP integration tests.
+1. Multi-tab and named-session support.
+2. Search and structured extraction adapters.
+3. Approval gates for sensitive actions and an append-only audit log.
+4. Cancellation and richer per-step progress events.
+5. Expanded browser and MCP integration tests.
 
 ## License
 
