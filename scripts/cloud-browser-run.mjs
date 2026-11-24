@@ -1,12 +1,14 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, appendFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { z } from "zod";
+import { buildRunSummary } from "./report-summary.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
 const outputDir = process.env.ARTIFACT_DIR ?? "artifacts";
+const runUrl = process.env.GITHUB_RUN_URL ?? "";
 
 function isPrivateIPv4(address) {
   const p = address.split(".").map(Number);
@@ -66,8 +68,15 @@ const taskSchema = z.object({
   steps: z.array(stepSchema).min(1).max(12)
 }).strict();
 
+async function saveReport(report) {
+  await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
+  const summary = buildRunSummary(report, runUrl);
+  await writeFile(`${outputDir}/summary.md`, summary);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+  console.log(JSON.stringify(report, null, 2));
+}
+
 let browser;
-let report;
 await mkdir(outputDir, { recursive: true });
 
 try {
@@ -76,7 +85,7 @@ try {
     if (rawTask.length > 9000) throw new Error("TASK_JSON exceeds the 9,000-character safety limit.");
     let parsed;
     try { parsed = JSON.parse(rawTask); }
-    catch { throw new Error("TASK_JSON is not valid JSON."); }
+    catch { throw new Error("TASK_JSON is not valid JSON. Paste the complete JSON as one line, without surrounding quotes."); }
     const validated = taskSchema.safeParse(parsed);
     if (!validated.success) throw new Error(`TASK_JSON does not match the supported read-only schema: ${validated.error.issues.map((issue) => issue.message).join("; ")}`);
     task = validated.data;
@@ -157,13 +166,11 @@ try {
     screenshot: "browser.png",
     timestamp: new Date().toISOString()
   };
-  await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify(report, null, 2));
+  await saveReport(report);
   if (!success) process.exitCode = 1;
 } catch (error) {
   report = { status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
-  await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
-  console.error(JSON.stringify(report, null, 2));
+  await saveReport(report);
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
