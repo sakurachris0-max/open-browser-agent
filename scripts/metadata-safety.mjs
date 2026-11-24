@@ -33,3 +33,14 @@ export function sanitizeMetadataResult(value) {
     headings
   };
 }
+
+export function sanitizeExtractedLinks(value, limit = 20) {
+  if (!Array.isArray(value)) return [];
+  const safeLimit = Number.isInteger(limit) ? Math.min(50, Math.max(1, limit)) : 20;
+  return value.flatMap((link) => {
+    if (!link || typeof link !== "object") return [];
+    const href = sanitizeCanonicalUrl(link.href);
+    if (!href) return [];
+    return [{ text: boundedString(link.text, 300) ?? "", href }];
+  }).slice(0, safeLimit);
+}
