@@ -110,6 +110,12 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     assert.match(workflowText, /"status":"completed"/);
     assert.match(workflowText, /Received: workflow verified/);
 
+    const invalidWorkflow = await client.callTool({
+      name: "browser_run_steps",
+      arguments: { steps: [{ action: "snapshot", unexpectedOverride: true }] }
+    });
+    assert.equal(invalidWorkflow.isError, true, "Unknown workflow-step fields must be rejected");
+
     const status = await client.callTool({ name: "browser_status", arguments: {} });
     const statusText = status.content
       .filter((part) => part.type === "text")
