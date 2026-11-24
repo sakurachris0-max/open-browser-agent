@@ -35,7 +35,7 @@ claude mcp add --transport stdio open-browser-agent -- node "${PWD}/dist/server.
 On Windows PowerShell, use the absolute path explicitly, for example:
 
 ```powershell
-claude mcp add --transport stdio open-browser-agent -- node "C:\\Users\\YOUR_USER\\open-browser-agent\\dist\\server.js"
+claude mcp add --transport stdio open-browser-agent -- node "C:\Users\YOUR_USER\open-browser-agent\dist\server.js"
 ```
 
 Then restart Claude Code or open a new session and run:
