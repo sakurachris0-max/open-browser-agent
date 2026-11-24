@@ -1,5 +1,6 @@
 name: CI
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -14,4 +15,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install
+      - run: npx playwright install --with-deps chromium
       - run: npm run check
