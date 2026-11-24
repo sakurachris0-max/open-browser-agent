@@ -88,7 +88,7 @@ function runState(run){
 }
 async function loadRuns(){
  const status=$("runStatus"),list=$("runList"),button=$("refreshRuns");
- button.disabled=true;status.textContent="Lade letzte Cloud-Ausführungen …";list.replaceChildren();
+ button.disabled=true;button.textContent="Aktualisiere …";status.textContent="Lade letzte Cloud-Ausführungen …";list.replaceChildren();
  try{
   const response=await fetch(runsEndpoint,{headers:{Accept:"application/vnd.github+json"}});
   if(!response.ok)throw new Error("GitHub API antwortet mit HTTP "+response.status);
@@ -111,7 +111,7 @@ async function loadRuns(){
   if(!list.children.length)status.textContent="Keine darstellbaren Ausführungen gefunden.";
  }catch(error){
   status.textContent="Status konnte nicht geladen werden: "+(error instanceof Error?error.message:"Unbekannter Fehler")+". Öffne die GitHub-Laufübersicht über den Link oben.";
- }finally{button.disabled=false}
+ }finally{button.disabled=false;button.textContent="Status aktualisieren"}
 }
 $("refreshRuns").addEventListener("click",loadRuns);
 loadRuns();
