@@ -4,7 +4,7 @@ import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 import { parseTaskJson } from "./task-schema.mjs";
-import { sanitizeMetadataResult } from "./metadata-safety.mjs";
+import { sanitizeMetadataResult, sanitizeExtractedLinks } from "./metadata-safety.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
@@ -96,9 +96,9 @@ try {
         const locator = step.selector ? page.locator(step.selector).first().locator("a[href]") : page.locator("a[href]");
         const links = await locator.evaluateAll((nodes) => nodes.slice(0, 50).map((node) => ({
           text: (node.textContent ?? "").trim().slice(0, 300),
-          href: (node).href
-        })).filter((link) => /^https?:\/\//i.test(link.href)));
-        result = { links: links.slice(0, step.limit ?? 20) };
+          href: node.href
+        })));
+        result = { links: sanitizeExtractedLinks(links, step.limit ?? 20) };
       } else {
         await page.screenshot({ path: `${outputDir}/browser.png`, fullPage: true });
         result = { screenshot: "browser.png" };
