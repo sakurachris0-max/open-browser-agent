@@ -9,7 +9,7 @@ on:
         type: string
         default: "https://example.com"
       task_json:
-        description: "Optional ChatGPT-generated read-only task JSON (max 9,000 characters)"
+        description: "Optional ChatGPT-generated read-only task JSON (max 9,000 characters; one line recommended)"
         required: false
         type: string
         default: ""
@@ -49,9 +49,10 @@ jobs:
           TARGET_URL: ${{ inputs.target_url }}
           TASK_JSON: ${{ inputs.task_json }}
           ARTIFACT_DIR: artifacts
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/cloud-browser-run.mjs
 
-      - name: Upload browser report and screenshot
+      - name: Upload browser report, summary and screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
