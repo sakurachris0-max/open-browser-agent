@@ -15,6 +15,10 @@ The Worker accepts requests only from the exact GitHub Pages origin. It has no e
 
 ## 1. Prepare Cloudflare and deploy the Worker from GitHub
 
+For the mobile overview and the distinction between Worker dispatch and Cloudflare MCP, see the [Cloudflare Android setup hub](cloudflare-android-setup.md).
+
+
+
 A Cloudflare account is required. The Worker is designed for the free Workers plan; check current plan limits before deploying. This repository includes a GitHub Actions deployment workflow, so a local laptop is not required for deployment.
 
 1. In Cloudflare, create an API token using the **Edit Cloudflare Workers** template. Restrict it to the account that will host the Worker.
