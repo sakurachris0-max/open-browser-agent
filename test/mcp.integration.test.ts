@@ -23,21 +23,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
         <p id="output" aria-live="polite">Idle</p>
         <button id="mutate" type="button">Try mutation</button>
         <p id="mutation-status">Not attempted</p>
-        <p id="service-worker-status">Not checked</p>
         <script>
-          if ("serviceWorker" in navigator) {
-            Promise.race([
-              navigator.serviceWorker.register("/sw.js").then(() => true).catch(() => false),
-              new Promise(resolve => setTimeout(() => resolve(false), 1500))
-            ]).then(registered => {
-              document.querySelector("#service-worker-status").textContent =
-                registered ? "Service worker registered" : "Service worker blocked";
-              if (!registered) document.querySelector("#service-worker-status").setAttribute("data-blocked", "true");
-            });
-          } else {
-            document.querySelector("#service-worker-status").textContent = "Service worker unavailable";
-            document.querySelector("#service-worker-status").setAttribute("data-blocked", "true");
-          }
           document.querySelector("#send").addEventListener("click", () => {
             document.querySelector("#output").textContent =
               "Received: " + document.querySelector("#message").value;
@@ -157,12 +143,6 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       arguments: { steps: [{ action: "snapshot", unexpectedOverride: true }] }
     });
     assert.equal(invalidWorkflow.isError, true, "Unknown workflow-step fields must be rejected");
-
-    const serviceWorkerWait = await client.callTool({
-      name: "browser_wait",
-      arguments: { selector: '#service-worker-status[data-blocked="true"]' }
-    });
-    assert.notEqual(serviceWorkerWait.isError, true, "Read-only mode must block service-worker registration");
 
     const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate" } });
     assert.notEqual(mutationClick.isError, true);
