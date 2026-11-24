@@ -4,6 +4,7 @@ import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 import { parseTaskJson } from "./task-schema.mjs";
+import { sanitizeCanonicalUrl } from "./metadata-safety.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
@@ -76,18 +77,7 @@ try {
       } else if (step.action === "extract_metadata") {
         result = await page.evaluate(() => {
           const meta = (name) => document.querySelector(`meta[name="${name}"], meta[property="${name}"]`)?.getAttribute("content")?.trim().slice(0, 1000) ?? null;
-          const rawCanonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
-          let canonical = null;
-          if (rawCanonical) {
-            try {
-              const parsedCanonical = new URL(rawCanonical);
-              if ((parsedCanonical.protocol === "http:" || parsedCanonical.protocol === "https:") && !parsedCanonical.username && !parsedCanonical.password) {
-                canonical = parsedCanonical.href.slice(0, 2000);
-              }
-            } catch {
-              canonical = null;
-            }
-          }
+          const canonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
           const headings = Array.from(document.querySelectorAll("h1, h2, h3")).slice(0, 20).map((node) => ({
             level: Number(node.tagName.slice(1)),
             text: (node.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 300)
@@ -101,6 +91,7 @@ try {
             headings
           };
         });
+        result.canonical = sanitizeCanonicalUrl(result.canonical);
       } else if (step.action === "extract_links") {
         const locator = step.selector ? page.locator(step.selector).first().locator("a[href]") : page.locator("a[href]");
         const links = await locator.evaluateAll((nodes) => nodes.slice(0, 50).map((node) => ({
