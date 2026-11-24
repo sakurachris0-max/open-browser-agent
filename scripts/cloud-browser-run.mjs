@@ -96,7 +96,7 @@ try {
         const locator = step.selector ? page.locator(step.selector).first().locator("a[href]") : page.locator("a[href]");
         const links = await locator.evaluateAll((nodes) => nodes.slice(0, 50).map((node) => ({
           text: (node.textContent ?? "").trim().slice(0, 300),
-          href: node.href
+          href: node.href.length <= 2000 ? node.href : ""
         })));
         result = { links: sanitizeExtractedLinks(links, step.limit ?? 20) };
       } else {
