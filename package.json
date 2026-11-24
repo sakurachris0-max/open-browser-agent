@@ -1,0 +1,26 @@
+{
+  "name": "open-browser-agent",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Self-hosted Playwright browser automation exposed through MCP.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts",
+    "test": "node --import tsx --test",
+    "check": "npm run build && npm test",
+    "rea:setup": "npx -y rea-agents@latest setup"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "playwright": "^1.56.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
