@@ -66,6 +66,8 @@ try {
     }
   });
 
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  await mkdir(outputDir, { recursive: true });
   const response = await page.goto(rawUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
   if (blockedRequest) throw new Error(`A request was blocked: ${blockedRequest}`);
   const title = await page.title();
@@ -81,8 +83,6 @@ try {
     screenshot: "browser.png",
     timestamp: new Date().toISOString()
   };
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  await mkdir(outputDir, { recursive: true });
   await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ ...report, visibleText: text.slice(0, 1000) }, null, 2));
   if (!response?.ok()) process.exitCode = 1;
