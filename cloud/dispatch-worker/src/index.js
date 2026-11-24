@@ -197,7 +197,8 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const expectedOrigin = allowedOrigin(env);
-    if (url.pathname.startsWith("/api/") && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
+    if (url.pathname === "/api/dispatch" && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
+    if (url.pathname === "/api/health" && origin && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
     if (request.method === "OPTIONS" && url.pathname === "/api/dispatch") {
       if (origin !== expectedOrigin) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: corsHeaders(expectedOrigin) });
