@@ -53,7 +53,7 @@ export function isPrivateIPv6(address) {
     prefix(96) === 0x64ff9b0000000000000000n; // Well-known NAT64 prefix
 }
 
-export async function assertPublicHttpUrl(value) {
+export async function assertPublicHttpUrl(value, { resolve = lookup } = {}) {
   const url = value instanceof URL ? value : new URL(value);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Only HTTP(S) URLs are allowed.");
   if (url.username || url.password) throw new Error("URLs containing embedded credentials are blocked.");
@@ -67,7 +67,7 @@ export async function assertPublicHttpUrl(value) {
   if (version === 4 && isPrivateIPv4(host)) throw new Error("Private or special-use IPv4 targets are blocked.");
   if (version === 6 && isPrivateIPv6(host)) throw new Error("Private or special-use IPv6 targets are blocked.");
   if (!version) {
-    const records = await lookup(host, { all: true, verbatim: true });
+    const records = await resolve(host, { all: true, verbatim: true });
     if (!records.length || records.some((record) =>
       (isIP(record.address) === 4 && isPrivateIPv4(record.address)) ||
       (isIP(record.address) === 6 && isPrivateIPv6(record.address))
