@@ -1,0 +1,55 @@
+name: Cloud Browser Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Public HTTP(S) website to inspect"
+        required: true
+        type: string
+        default: "https://example.com"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-browser-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    name: Run Chromium in GitHub Actions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install project dependencies
+        run: npm install
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare output directory
+        run: mkdir -p artifacts
+
+      - name: Inspect public website
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+          ARTIFACT_DIR: artifacts
+        run: node scripts/cloud-browser-run.mjs
+
+      - name: Upload browser report and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-browser-results-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
