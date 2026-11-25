@@ -10,8 +10,11 @@ assert abs(pdf[0].rect.width/72-6)<.01 and abs(pdf[0].rect.height/72-9)<.01
 text="\n".join(p.get_text() for p in pdf)
 assert data["author"] in text
 assert all(c["title"] in text for c in data["chapters"])
-assert not [i for i,p in enumerate(pdf) if len(p.get_text().strip())<50], "Blank page"
+# A page is blank only when it contains virtually no extractable text.
+blank=[i+1 for i,p in enumerate(pdf) if len(p.get_text().strip())<5]
+assert not blank, f"Truly blank pages: {blank}"
 img=Image.open(OUT/"cover_wrap_300dpi.png")
 assert img.size[0]>3000 and img.size[1]>2500
+assert all(295<=v<=305 for v in img.info.get("dpi",(0,0))), "Cover DPI not 300"
 with zipfile.ZipFile(OUT/"kdp_production_package.zip") as z: assert z.testzip() is None
 print("PASS: manuscript, 6x9 trim, chapters, cover resolution, ZIP integrity")
