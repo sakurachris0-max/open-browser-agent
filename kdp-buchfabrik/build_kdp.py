@@ -89,6 +89,11 @@ def main():
     d.text((x,260),"Ein Buch für die Praxis",font=load_font(48,True),fill=(244,116,0))
     back_title="\n".join(textwrap.wrap(title,width=30))
     d.multiline_text((x,390),back_title,font=load_font(38,True),fill=(248,248,246),spacing=14)
+    back_copy="\n".join(textwrap.wrap(data.get("description",""),width=48))
+    d.multiline_text((x,650),back_copy,font=load_font(27),fill=(218,224,231),spacing=17)
+    d.text((x,round(th*dpi)-350),author,font=load_font(28,True),fill=(244,116,0))
+    # Keep the lower-right back-cover barcode area clear for KDP.
+    d.rectangle((round(tw*dpi)-620,round(th*dpi)-430,round(tw*dpi)-120,round(th*dpi)-150),fill=(255,255,255))
     d.rectangle((round((bleed+tw)*dpi),round(bleed*dpi),round((bleed+tw+spine)*dpi),round((bleed+th)*dpi)),fill=(17,30,45))
     wrap_path=OUT/"cover_wrap_300dpi.png"; wrap.save(wrap_path,dpi=(dpi,dpi))
     c=canvas.Canvas(str(OUT/"cover_wrap.pdf"),pagesize=(wrap_w*inch,wrap_h*inch))
