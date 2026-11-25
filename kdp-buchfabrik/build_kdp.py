@@ -1,0 +1,83 @@
+from pathlib import Path
+import json, zipfile, math
+from PIL import Image, ImageDraw, ImageFont
+from reportlab.lib.units import inch, mm
+from reportlab.lib.colors import HexColor
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame, Paragraph, Spacer, PageBreak
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfgen import canvas
+import fitz
+
+ROOT=Path(__file__).resolve().parent
+OUT=ROOT/"output"
+def esc(s):
+    return str(s).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\\n","<br/>")
+def load_font(size,bold=False):
+    candidates=[
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
+    for f in candidates:
+        if Path(f).exists(): return ImageFont.truetype(f,size)
+    return ImageFont.load_default()
+def main():
+    OUT.mkdir(exist_ok=True)
+    data=json.loads((ROOT/"book.json").read_text(encoding="utf-8"))
+    chapters=data["chapters"]
+    if not chapters: raise ValueError("Mindestens ein Kapitel ist erforderlich.")
+    title=data["title"]; author=data["author"]
+    pages=6+len(chapters)
+    if pages%2: pages+=1
+    tw=float(data.get("trim_width_in",6)); th=float(data.get("trim_height_in",9))
+    dpi=300; bleed=.125; spine=pages*.002252
+    wrap_w=bleed+tw+spine+tw+bleed; wrap_h=th+2*bleed
+    # Interior PDF
+    styles=getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="BookTitle",parent=styles["Title"],fontName="Helvetica-Bold",fontSize=22,leading=27,alignment=1,textColor=HexColor("#122233")))
+    styles.add(ParagraphStyle(name="Chapter",parent=styles["Heading1"],fontName="Helvetica-Bold",fontSize=15,leading=18,textColor=HexColor("#e66700"),spaceAfter=8))
+    styles.add(ParagraphStyle(name="BookBody",parent=styles["BodyText"],fontName="Helvetica",fontSize=9.5,leading=13,spaceAfter=7))
+    styles.add(ParagraphStyle(name="TOC",parent=styles["BodyText"],fontName="Helvetica",fontSize=9,leading=11,spaceAfter=2))
+    pw,ph=tw*inch,th*inch
+    def footer(c,d):
+        c.saveState(); c.setFont("Helvetica",8); c.drawCentredString(pw/2,9*mm,str(d.page)); c.restoreState()
+    frame=Frame(14*mm,16*mm,pw-25*mm,ph-30*mm,leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0,id="f")
+    doc=BaseDocTemplate(str(OUT/"manuscript_interior.pdf"),pagesize=(pw,ph),leftMargin=14*mm,rightMargin=11*mm,topMargin=14*mm,bottomMargin=16*mm)
+    doc.addPageTemplates([PageTemplate(id="p",frames=[frame],onPage=footer)])
+    story=[Spacer(1,25*mm),Paragraph(esc(title),styles["BookTitle"]),Paragraph(esc(data.get("subtitle","")),styles["BookBody"]),Spacer(1,12*mm),Paragraph("Autor: "+esc(author),styles["BookBody"]),PageBreak(),
+      Paragraph("Impressum und Nutzungshinweise",styles["Chapter"]),Paragraph("© 2026 "+esc(author)+". Rechteinhaber und Nutzungsrechte vor Veröffentlichung bestätigen.",styles["BookBody"]),Paragraph("Dieses Buch ist keine Rechts-, Steuer- oder Unternehmensberatung. KI-generierte Inhalte sind bei KDP korrekt offenzulegen.",styles["BookBody"]),PageBreak(),
+      Paragraph("Vorwort",styles["Chapter"]),Paragraph(esc(data.get("intro","Einleitung folgt.")),styles["BookBody"]),PageBreak(),
+      Paragraph("Inhaltsübersicht",styles["Chapter"])]
+    for ch in chapters: story.append(Paragraph(esc(ch["title"]),styles["TOC"]))
+    story.append(PageBreak())
+    for i,ch in enumerate(chapters):
+        story += [Paragraph(esc(ch["title"]),styles["Chapter"]),Paragraph(esc(ch.get("description","")),styles["BookBody"])]
+        for para in ch.get("body","").split("\\n\\n"):
+            story.append(Paragraph(esc(para),styles["BookBody"]))
+        if i<len(chapters)-1: story.append(PageBreak())
+    story += [PageBreak(),Paragraph("Abschluss und Prüfung",styles["Chapter"]),Paragraph("Manuskript vor Veröffentlichung vollständig redaktionell, rechtlich und fachlich prüfen.",styles["BookBody"])]
+    doc.build(story)
+    pdf=fitz.open(OUT/"manuscript_interior.pdf"); actual_pages=len(pdf)
+    # Simple generated cover artwork; replace with approved artwork before publishing.
+    front=Image.new("RGB",(round(tw*dpi),round(th*dpi)),(17,30,45)); draw=ImageDraw.Draw(front)
+    margin=130
+    draw.rounded_rectangle((margin,230,margin+240,252),radius=10,fill=(244,116,0))
+    draw.text((margin,650),title,font=load_font(92,True),fill=(248,248,246),spacing=18)
+    draw.text((margin,round(th*dpi)-550),author,font=load_font(38,True),fill=(244,116,0))
+    front_path=OUT/"cover_front_300dpi.png"; front.save(front_path,dpi=(dpi,dpi))
+    W,H=round(wrap_w*dpi),round(wrap_h*dpi)
+    wrap=Image.new("RGB",(W,H),(17,30,45)); wrap.paste(front,(round((bleed+tw+spine)*dpi),round(bleed*dpi)))
+    d=ImageDraw.Draw(wrap); x=round(bleed*dpi)+130
+    d.text((x,260),"Ein Buch für die Praxis",font=load_font(48,True),fill=(244,116,0))
+    d.text((x,390),title,font=load_font(42,True),fill=(248,248,246))
+    d.rectangle((round((bleed+tw)*dpi),round(bleed*dpi),round((bleed+tw+spine)*dpi),round((bleed+tw+spine)*dpi)),fill=(17,30,45))
+    wrap_path=OUT/"cover_wrap_300dpi.png"; wrap.save(wrap_path,dpi=(dpi,dpi))
+    c=canvas.Canvas(str(OUT/"cover_wrap.pdf"),pagesize=(wrap_w*inch,wrap_h*inch))
+    c.drawImage(ImageReader(wrap),0,0,width=wrap_w*inch,height=wrap_h*inch); c.showPage(); c.save()
+    (OUT/"metadata.txt").write_text("TITLE: "+title+"\\nSUBTITLE: "+data.get("subtitle","")+"\\nAUTHOR: "+author+"\\nDESCRIPTION: "+data.get("description","")+"\\nKEYWORDS: "+", ".join(data.get("keywords",[]))+"\\nAI DISCLOSURE: Verify and disclose AI-generated text/images in KDP as required.\\n",encoding="utf-8")
+    (OUT/"qa_report.txt").write_text(f"Pages: {actual_pages}\\nTrim: {tw} x {th} in\\nCover: {W} x {H} px at {dpi} DPI\\nSpine: {spine:.6f} in\\n",encoding="utf-8")
+    package=OUT/"kdp_production_package.zip"
+    with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
+        for f in OUT.iterdir():
+            if f.is_file() and f.name!=package.name: z.write(f,arcname=f.name)
+    print(f"Built {actual_pages} pages; output={package}")
+if __name__=="__main__": main()
