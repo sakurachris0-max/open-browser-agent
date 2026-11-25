@@ -2,9 +2,6 @@ name: Deploy Mobile Dispatch Worker
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/deploy-mobile-dispatch-worker.yml
 
 permissions:
   contents: read
