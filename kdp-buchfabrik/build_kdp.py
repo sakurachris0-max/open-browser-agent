@@ -1,5 +1,8 @@
 from pathlib import Path
 import json, zipfile, math
+from docx import Document
+from docx.shared import Inches
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.units import inch, mm
 from reportlab.lib.colors import HexColor
@@ -26,7 +29,9 @@ def main():
     chapters=data["chapters"]
     if not chapters: raise ValueError("Mindestens ein Kapitel ist erforderlich.")
     title=data["title"]; author=data["author"]
-    pages=6+len(chapters)
+    if len(chapters) != 30:
+        raise ValueError(f'Für dieses Produktionsprofil werden genau 30 Kapitel erwartet; gefunden: {len(chapters)}')
+    pages=8+len(chapters)
     if pages%2: pages+=1
     tw=float(data.get("trim_width_in",6)); th=float(data.get("trim_height_in",9))
     dpi=300; bleed=.125; spine=pages*.002252
@@ -49,12 +54,23 @@ def main():
       Paragraph("Inhaltsübersicht",styles["Chapter"])]
     for ch in chapters: story.append(Paragraph(esc(ch["title"]),styles["TOC"]))
     story.append(PageBreak())
+    story.append(Paragraph("Schnellstart: So nutzen Sie die Vorlagen",styles["Chapter"]))
+    for step in data.get("quickstart",[]):
+        story.append(Paragraph(esc(step["heading"]),styles["TOC"]))
+        story.append(Paragraph(esc(step["text"]),styles["BookBody"]))
+    if data.get("quickstart_note"):
+        story.append(Paragraph(esc(data["quickstart_note"]),styles["BookBody"]))
+    story.append(PageBreak())
     for i,ch in enumerate(chapters):
         story += [Paragraph(esc(ch["title"]),styles["Chapter"]),Paragraph(esc(ch.get("description","")),styles["BookBody"])]
         for para in ch.get("body","").split("\n\n"):
             story.append(Paragraph(esc(para),styles["BookBody"]))
         if i<len(chapters)-1: story.append(PageBreak())
     story += [PageBreak(),Paragraph("Abschluss und Prüfung",styles["Chapter"]),Paragraph("Manuskript vor Veröffentlichung vollständig redaktionell, rechtlich und fachlich prüfen.",styles["BookBody"])]
+    story += [PageBreak(),Paragraph("Über den Autor",styles["Chapter"]),Paragraph(esc(author),styles["BookBody"]),Paragraph("Der Denker Christian Hauke veröffentlicht praxisorientierte Inhalte mit dem Anspruch, komplexe Themen verständlich und anwendbar aufzubereiten.",styles["BookBody"])]
+    story += [PageBreak(),Paragraph("Abschluss-Checkliste vor dem Versand",styles["Chapter"])]
+    for item in ["Empfängername und Betreff geprüft?","Alle Platzhalter ersetzt?","Leistungsumfang, Preis und Termine korrekt?","Anhänge beigefügt und richtig benannt?","Zusagen realistisch und intern freigegeben?","Kontaktaufnahme im konkreten Fall zulässig?"]:
+        story.append(Paragraph("• "+esc(item),styles["BookBody"]))
     doc.build(story)
     pdf=fitz.open(OUT/"manuscript_interior.pdf"); actual_pages=len(pdf)
     # Simple generated cover artwork; replace with approved artwork before publishing.
@@ -73,8 +89,42 @@ def main():
     wrap_path=OUT/"cover_wrap_300dpi.png"; wrap.save(wrap_path,dpi=(dpi,dpi))
     c=canvas.Canvas(str(OUT/"cover_wrap.pdf"),pagesize=(wrap_w*inch,wrap_h*inch))
     c.drawImage(ImageReader(wrap),0,0,width=wrap_w*inch,height=wrap_h*inch); c.showPage(); c.save()
-    (OUT/"metadata.txt").write_text("TITLE: "+title+"\nSUBTITLE: "+data.get("subtitle","")+"\nAUTHOR: "+author+"\nDESCRIPTION: "+data.get("description","")+"\nKEYWORDS: "+", ".join(data.get("keywords",[]))+"\\nAI DISCLOSURE: Verify and disclose AI-generated text/images in KDP as required.\\n",encoding="utf-8")
-    (OUT/"qa_report.txt").write_text(f"Pages: {actual_pages}\nTrim: {tw} x {th} in\nCover: {W} x {H} px at {dpi} DPI\nSpine: {spine:.6f} in\n",encoding="utf-8")
+    (OUT/"metadata.txt").write_text("TITLE: "+title+"\nSUBTITLE: "+data.get("subtitle","")+"\nAUTHOR: "+author+"\nDESCRIPTION: "+data.get("description","")+"\nKEYWORDS:\n"+"\n".join(data.get("keywords",[]))+"\nCATEGORIES:\n"+"\n".join(data.get("categories",[]))+"\nAI DISCLOSURE: Confirm and disclose AI-generated text and images in KDP as required.\n",encoding="utf-8")
+    # Editable DOCX generated from the same canonical book.json.
+    word=Document()
+    section=word.sections[0]
+    section.page_width=Inches(tw); section.page_height=Inches(th)
+    section.top_margin=Inches(.72); section.bottom_margin=Inches(.72)
+    section.left_margin=Inches(.65); section.right_margin=Inches(.55)
+    p=word.add_paragraph(); p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(str(front_path),width=Inches(4.7))
+    word.add_page_break()
+    word.add_heading(title,0); word.add_paragraph(data.get("subtitle","")); word.add_paragraph("Autor: "+author)
+    word.add_page_break(); word.add_heading("Impressum und Nutzungshinweise",1)
+    word.add_paragraph("© 2026 "+author+". Rechteinhaber und Nutzungsrechte vor Veröffentlichung bestätigen.")
+    word.add_paragraph("Dieses Buch enthält allgemeine Formulierungshilfen und ist keine Rechts-, Steuer- oder Unternehmensberatung.")
+    word.add_paragraph("KI-generierte Inhalte und Bilder sind bei KDP korrekt offenzulegen.")
+    word.add_page_break(); word.add_heading("Vorwort",1); word.add_paragraph(data.get("intro",""))
+    word.add_page_break(); word.add_heading("Inhaltsübersicht",1)
+    for ch in chapters: word.add_paragraph(ch["title"])
+    word.add_page_break(); word.add_heading("Schnellstart",1)
+    for step in data.get("quickstart",[]):
+        word.add_heading(step["heading"],2); word.add_paragraph(step["text"])
+    if data.get("quickstart_note"): word.add_paragraph(data["quickstart_note"])
+    for ch in chapters:
+        word.add_page_break(); word.add_heading(ch["title"],1)
+        word.add_paragraph(ch.get("description",""))
+        p=word.add_paragraph(); r=p.add_run(ch.get("subject","")); r.bold=True
+        word.add_paragraph(ch.get("body",""))
+    word.add_page_break(); word.add_heading("Abschluss und Prüfung",1)
+    word.add_paragraph("Manuskript vor Veröffentlichung vollständig redaktionell, rechtlich und fachlich prüfen.")
+    word.add_page_break(); word.add_heading("Über den Autor",1); word.add_paragraph(author)
+    word.add_paragraph("Der Denker Christian Hauke veröffentlicht praxisorientierte Inhalte mit dem Anspruch, komplexe Themen verständlich und anwendbar aufzubereiten.")
+    word.add_page_break(); word.add_heading("Abschluss-Checkliste vor dem Versand",1)
+    for item in ["Empfängername und Betreff geprüft?","Alle Platzhalter ersetzt?","Leistungsumfang, Preis und Termine korrekt?","Anhänge beigefügt und richtig benannt?","Zusagen realistisch und intern freigegeben?","Kontaktaufnahme im konkreten Fall zulässig?"]:
+        word.add_paragraph(item,style="List Bullet")
+    word.save(OUT/"manuscript_editable.docx")
+    (OUT/"qa_report.txt").write_text(f"Chapters: {len(chapters)}\\nPages: {actual_pages}\\nTrim: {tw} x {th} in\\nCover: {W} x {H} px at {dpi} DPI\\nSpine: {spine:.6f} in\\nAuthor: {author}\\n",encoding="utf-8")
     package=OUT/"kdp_production_package.zip"
     with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
         for f in OUT.iterdir():
