@@ -90,9 +90,9 @@ See [docs/cloud-browser-agent.md](docs/cloud-browser-agent.md) for mobile launch
 
 ## ChatGPT-first codebase understanding
 
-ChatGPT is the primary assistant for repository review and GitHub operations in the connected ChatGPT workspace. Claude Code is not required. Understand Anything is an optional upstream knowledge-graph tool; it is not itself a ChatGPT plugin. The architecture, boundaries, and optional Windows/Codex installation path are documented in [docs/understand-anything-chatgpt-integration.md](docs/understand-anything-chatgpt-integration.md).
+ChatGPT is the primary assistant for repository review and GitHub operations in this connected workspace. Repository write capability depends on the connected integration: this workspace has a write-enabled GitHub integration; the standard GitHub connector may be read-only. Claude Code is not required. Understand Anything is an optional upstream knowledge-graph tool; it is not itself a ChatGPT plugin. The architecture, boundaries, and optional Windows/Codex installation path are documented in [docs/understand-anything-chatgpt-integration.md](docs/understand-anything-chatgpt-integration.md).
 
-Use the connected GitHub integration from ChatGPT for repository work. For local, offline analysis, the separate Goose + Ollama setup remains available. Do not confuse a ChatGPT subscription with an OpenAI API key: unattended scripts and GitHub Actions model calls need a separately configured API-compatible provider or a local model.
+Use the connected GitHub integration from ChatGPT for repository work; verify its read/write permissions before relying on it to commit changes. For local, offline analysis, the separate Goose + Ollama setup remains available. Do not confuse a ChatGPT subscription with an OpenAI API key: unattended scripts and GitHub Actions model calls need a separately configured API-compatible provider or a local model.
 
 The Claude-specific client guide remains available as an optional legacy setup, but it is not the recommended operating path.
 
