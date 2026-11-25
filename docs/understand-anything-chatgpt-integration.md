@@ -6,7 +6,7 @@ This repository uses **ChatGPT as the primary assistant**. Claude Code is not re
 
 There are three separate components:
 
-1. **ChatGPT in this conversation** — can inspect and change this GitHub repository through the connected GitHub integration, review code, prepare plans, and guide or perform supported repository operations. This is the assistant/orchestration layer.
+1. **ChatGPT in this conversation** — is the primary assistant/orchestration layer. In this workspace, repository writes are performed through the separately connected write-capable GitHub integration. The standard ChatGPT GitHub connector in other configurations may be read-only; do not assume it can push commits.
 2. **Open Browser Agent** — this repository's Playwright/MCP browser service. It supplies browser tools to an MCP-compatible client when the local server is running.
 3. **Understand Anything** — an independent upstream project that builds an interactive knowledge graph from a codebase. It has supported installers for Codex and several other coding clients, but it is not a ChatGPT plugin and its skill files do not install themselves into ChatGPT.
 
@@ -14,7 +14,7 @@ Do not describe a ChatGPT subscription as an OpenAI API credential. Automated mo
 
 ## Recommended operating model
 
-- Use ChatGPT as the primary reviewer and GitHub operator in the connected ChatGPT workspace. No Claude subscription or Claude Code installation is needed for this workflow.
+- Use ChatGPT as the primary reviewer and operator. Repository reads and writes depend on the connected integration's permissions: this workspace currently has a write-capable GitHub integration; a standard read-only GitHub connector cannot push changes. No Claude subscription or Claude Code installation is needed for this workflow.
 - Use Understand Anything's official **Codex** installer on the Windows laptop only if a local CLI workflow is wanted. The project supports Codex as a separate client; that does not embed this ChatGPT conversation in Codex.
 - Use Goose + Ollama for fully local model inference and local MCP/browser execution. This remains optional and separate from ChatGPT.
 - Keep GitHub Actions for deterministic CI and read-only cloud browser tasks. Do not put private repository contents or credentials into public logs or artifacts.
@@ -44,7 +44,7 @@ In this ChatGPT workspace, ask for repository tasks directly, for example:
 - "Prüfe den letzten Commit und erstelle einen sicheren Änderungsvorschlag als separaten Branch."
 - "Führe die verfügbaren GitHub Actions- und Testprüfungen aus und fasse die Ergebnisse zusammen."
 
-ChatGPT can use the connected GitHub integration for repository operations available in this workspace. This is distinct from registering the local MCP server in a desktop CLI. If a future workflow needs ChatGPT to call a local MCP process directly, a supported remote MCP transport and explicit connection are required; the current local stdio server is not automatically reachable from the ChatGPT Android app.
+ChatGPT can use the repository operations exposed by the connected integration in this workspace. This is distinct from registering the local MCP server in a desktop CLI. In a different ChatGPT configuration with only the standard read-only GitHub connector, repository changes must instead be made through a write-enabled integration or a coding agent such as Codex. If a future workflow needs ChatGPT to call a local MCP process directly, a supported remote MCP transport and explicit connection are required; the current local stdio server is not automatically reachable from the ChatGPT Android app.
 
 ## Safety and change control
 
