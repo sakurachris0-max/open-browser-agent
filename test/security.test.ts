@@ -13,3 +13,10 @@ test("rejects non-web protocols", () => {
 test("rejects embedded credentials", () => {
   assert.throws(() => validateTargetUrl("https://user:pass@example.com"), /credentials/);
 });
+
+import { assertInteractionEnabled } from "../src/security.js";
+
+test("requires explicit opt-in for browser interactions", () => {
+  assert.throws(() => assertInteractionEnabled(false), /OBA_ALLOW_INTERACTIONS=true/);
+  assert.doesNotThrow(() => assertInteractionEnabled(true));
+});
