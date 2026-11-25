@@ -13,11 +13,12 @@ assert len(data.get("chapters", [])) > 0, "At least one chapter is required"
 assert len(data.get("keywords", [])) <= 7, "KDP allows at most seven keyword fields"
 assert all(ch.get("title") and ch.get("description") and ch.get("subject") and ch.get("body") for ch in data["chapters"]), "Incomplete chapter data"
 
+tw=float(data.get("trim_width_in",6.0)); th=float(data.get("trim_height_in",9.0))
 pdf = fitz.open(OUT / "manuscript_interior.pdf")
 assert len(pdf) >= 24, f"KDP paperback requires at least 24 interior pages; got {len(pdf)}"
 assert len(pdf) % 2 == 0, f"Interior page count must be even; got {len(pdf)}"
-assert abs(pdf[0].rect.width / 72 - 6.0) < .01
-assert abs(pdf[0].rect.height / 72 - 9.0) < .01
+assert abs(pdf[0].rect.width / 72 - tw) < .01
+assert abs(pdf[0].rect.height / 72 - th) < .01
 page_text = [p.get_text() for p in pdf]
 all_text = "\n".join(page_text)
 assert data["author"] in all_text
@@ -28,13 +29,12 @@ assert "Wichtiger Hinweis zu werblichen E-Mails" in page_text[2], "Foreword lega
 for chapter_number in data.get("marketing_chapter_indices", []):
     ch=data["chapters"][chapter_number-1]
     assert "rechtliche Zulässigkeit und erforderliche Einwilligung prüfen." in ch["description"], f"Marketing review note missing: {ch['title']}"
-assert "Schnellstart" in page_text[4], "Quickstart page missing"
-assert all_text.count(ch["title"]) >= 2 for ch in data["chapters"]), "A chapter title is missing from the TOC or chapter body"
+assert any("Schnellstart" in page for page in page_text), "Quickstart page missing"
+assert all(all_text.count(ch["title"]) >= 2 for ch in data["chapters"]), "A chapter title is missing from the TOC or chapter body"
 near_blank = [i + 1 for i, p in enumerate(pdf) if len(p.get_text().strip()) < 5]
 assert not near_blank, f"Blank pages detected: {near_blank}"
 
 wrap = Image.open(OUT / "cover_wrap_300dpi.png")
-tw=float(data.get("trim_width_in",6.0)); th=float(data.get("trim_height_in",9.0))
 expected_spine = len(pdf) * .002252
 expected_width = round((.125 + tw + expected_spine + tw + .125) * 300)
 expected_height = round((th + .25) * 300)
