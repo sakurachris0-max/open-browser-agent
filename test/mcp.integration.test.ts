@@ -64,6 +64,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
   env.OBA_PROFILE_DIR = profileDir;
   env.OBA_HEADLESS = "true";
   env.OBA_READ_ONLY = "true";
+  env.OBA_ALLOW_INTERACTIONS = "true";
 
   const transport = new StdioClientTransport({
     command: process.execPath,
