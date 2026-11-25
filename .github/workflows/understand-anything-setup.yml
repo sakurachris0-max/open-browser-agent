@@ -2,6 +2,15 @@ name: Install and verify Understand Anything
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/understand-anything-setup.yml"
+      - "docs/understand-anything-github-actions.md"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/understand-anything-setup.yml"
+      - "docs/understand-anything-github-actions.md"
 
 permissions:
   contents: read
