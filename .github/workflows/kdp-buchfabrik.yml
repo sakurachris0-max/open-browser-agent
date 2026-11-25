@@ -1,4 +1,5 @@
 name: KDP Buchfabrik
+
 on:
   workflow_dispatch:
   push:
@@ -7,31 +8,51 @@ on:
     paths:
       - 'kdp-buchfabrik/**'
       - '.github/workflows/kdp-buchfabrik.yml'
+
 permissions:
   contents: read
+
+concurrency:
+  group: kdp-buchfabrik-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Prepare book input
-        working-directory: kdp-buchfabrik
-        run: |
-          python -c "import json,pathlib; p=pathlib.Path('book.json'); p.exists() or p.write_text(pathlib.Path('book.template.json').read_text())"
+          cache: pip
+          cache-dependency-path: kdp-buchfabrik/requirements.txt
       - name: Install dependencies
         working-directory: kdp-buchfabrik
         run: pip install -r requirements.txt
+      - name: Validate complete book data
+        working-directory: kdp-buchfabrik
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("book.json").read_text(encoding="utf-8"))
+          assert len(data.get("chapters", [])) == 30, "book.json must contain all 30 chapters"
+          assert len(data.get("keywords", [])) <= 7, "KDP supports at most 7 keyword fields"
+          assert all(c.get("title") and c.get("description") and c.get("subject") and c.get("body") for c in data["chapters"]), "A chapter is incomplete"
+          print("Canonical book data validated: 30 chapters")
+          PY
       - name: Build production files
         working-directory: kdp-buchfabrik
         run: python build_kdp.py
-      - name: Run quality checks
+      - name: Run strict quality gate
         working-directory: kdp-buchfabrik
         run: python test_build.py
-      - uses: actions/upload-artifact@v4
+      - name: Upload production artifact
+        uses: actions/upload-artifact@v4
         with:
           name: kdp-production-package
           path: kdp-buchfabrik/output/
           if-no-files-found: error
+          retention-days: 30
