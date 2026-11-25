@@ -1,0 +1,48 @@
+name: Install and verify Understand Anything
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-verify:
+    name: Install upstream tool and verify build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Open Browser Agent
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.2
+
+      - name: Checkout Understand Anything
+        run: |
+          git clone --depth 1 https://github.com/Egonex-AI/Understand-Anything.git "$RUNNER_TEMP/understand-anything"
+
+      - name: Install Understand Anything dependencies
+        working-directory: ${{ runner.temp }}/understand-anything
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Understand Anything
+        working-directory: ${{ runner.temp }}/understand-anything
+        run: pnpm build
+
+      - name: Run upstream tests
+        working-directory: ${{ runner.temp }}/understand-anything
+        run: pnpm test
+
+      - name: Report installation boundary
+        run: |
+          echo "Understand Anything source, dependencies, build, and tests were verified on this GitHub-hosted runner."
+          echo "The runner is ephemeral. No LLM analysis was started and no API credentials were used."
+          echo "A knowledge graph is generated only when a supported agent client invokes the Understand Anything skills with a configured model provider."
