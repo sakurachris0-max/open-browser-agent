@@ -1,1 +1,3 @@
-Pillow>=10.0\nreportlab>=4.0\nPyMuPDF>=1.23\n
+Pillow>=10.0
+reportlab>=4.0
+PyMuPDF>=1.23
