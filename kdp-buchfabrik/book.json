@@ -1,0 +1,227 @@
+{
+  "title": "30 E-Mail-Vorlagen für Handwerker",
+  "subtitle": "Angebote schreiben, Kunden gewinnen und professionell kommunizieren",
+  "author": "Der Denker Christian Hauke",
+  "trim_width_in": 6.0,
+  "trim_height_in": 9.0,
+  "paper": "white",
+  "ink": "black",
+  "language": "Deutsch",
+  "intro": "Dieses Praxisbuch enthält 30 E-Mail-Muster für typische Situationen im Handwerks- und Dienstleistungsalltag. Die Texte sind bewusst klar, höflich und direkt gehalten. Sie sollen Zeit sparen und helfen, wichtige Informationen vollständig zu kommunizieren.\n\nSo verwenden Sie die Vorlagen:\n1. Wählen Sie die Situation, die zu Ihrem Vorgang passt.\n2. Ersetzen Sie alle Angaben in eckigen Klammern.\n3. Prüfen Sie Namen, Daten, Preise, Leistungsumfang, Anhänge und Zusagen.\n4. Entfernen Sie alle Hinweise, die nicht zum konkreten Fall passen.\n5. Senden Sie die Nachricht erst, wenn alle Angaben stimmen.\n\nWichtig: Eine Vorlage ersetzt keine fachliche, rechtliche oder kaufmännische Prüfung. Insbesondere bei Angeboten, Vertragsänderungen, Zusatzarbeiten, Mängeln, Zahlungsfristen und Reklamationen müssen die tatsächlichen Vereinbarungen und geltenden Regeln beachtet werden. Versprechen Sie keine Termine, Preise oder Ergebnisse, die Sie nicht sicher einhalten können.\n\nKI-Tipp: Sie können eine Vorlage mit einem KI-Assistenten an Ihren Schreibstil anpassen. Geben Sie dafür nur die notwendigen Informationen ein. Übermitteln Sie keine vertraulichen Kunden-, Zahlungs- oder Gesundheitsdaten, wenn Sie dafür keine geeignete Rechtsgrundlage und keine passende Datenschutzvereinbarung haben.",
+  "chapters": [
+    {
+      "title": "1. Erste Anfrage beantworten",
+      "description": "Für neue Interessenten, die sich per E-Mail nach einer Leistung erkundigen.",
+      "subject": "Betreff: Vielen Dank für Ihre Anfrage – [Leistung]",
+      "body": "Guten Tag [Name],\n\nvielen Dank für Ihre Nachricht und Ihr Interesse an unseren Leistungen.\n\nGerne prüfen wir, wie wir Sie bei [kurze Beschreibung des Vorhabens] unterstützen können. Damit wir den Aufwand passend einschätzen können, wären noch folgende Angaben hilfreich: [fehlende Information, z. B. Maße, gewünschter Zeitraum oder Fotos].\n\nSobald uns diese Informationen vorliegen, melden wir uns mit den nächsten Schritten.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    },
+    {
+      "title": "2. Rückfrage zu fehlenden Angaben",
+      "description": "Wenn für eine verlässliche Einschätzung noch Informationen fehlen.",
+      "subject": "Betreff: Kurze Rückfrage zu Ihrem Vorhaben",
+      "body": "Guten Tag [Name],\n\nvielen Dank für Ihre Anfrage. Damit wir Ihnen ein passendes Angebot erstellen können, benötigen wir noch kurz folgende Informationen:\n\n– [Frage 1]\n– [Frage 2]\n– [Frage 3]\n\nSie können uns die Angaben einfach per Antwort auf diese E-Mail senden. Falls vorhanden, helfen auch Fotos oder eine kurze Skizze.\n\nVielen Dank im Voraus.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "3. Besichtigungstermin vorschlagen",
+      "description": "Für Arbeiten, bei denen der Umfang vor Ort geprüft werden sollte.",
+      "subject": "Betreff: Vorschlag für einen Besichtigungstermin",
+      "body": "Guten Tag [Name],\n\ndamit wir den Umfang der Arbeiten zuverlässig einschätzen können, schlagen wir eine kurze Besichtigung vor.\n\nBei uns würde folgender Termin passen: [Datum] um [Uhrzeit]. Alternativ können wir [Alternativtermin] anbieten.\n\nBitte geben Sie kurz Bescheid, welcher Termin für Sie am besten passt. Die Besichtigung dient zunächst der Aufnahme des Arbeitsumfangs.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    },
+    {
+      "title": "4. Angebot übersenden",
+      "description": "Standardtext zum Versand eines fertig geprüften Angebots.",
+      "subject": "Betreff: Ihr Angebot für [Leistung] – [Angebotsnummer]",
+      "body": "Guten Tag [Name],\n\nanbei erhalten Sie wie besprochen unser Angebot für [Leistung/Projekt].\n\nIm Angebot finden Sie die beschriebenen Arbeiten, den Preis sowie die zugrunde gelegten Bedingungen. Bitte prüfen Sie die Angaben in Ruhe.\n\nWenn Sie Fragen haben oder einzelne Punkte besprechen möchten, melden Sie sich gerne. Wir freuen uns auf Ihre Rückmeldung.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    },
+    {
+      "title": "5. Angebot verständlich erläutern",
+      "description": "Wenn ein Kunde wissen möchte, wie sich ein Angebot zusammensetzt.",
+      "subject": "Betreff: Erläuterung zu unserem Angebot",
+      "body": "Guten Tag [Name],\n\ngerne erläutern wir Ihnen die Positionen unseres Angebots.\n\nDer angebotene Umfang umfasst: [Leistungsumfang]. Die Kalkulation berücksichtigt [Material/Arbeitszeit/Anfahrt – nur Zutreffendes nennen]. Nicht enthalten sind: [Ausschlüsse oder Zusatzleistungen].\n\nWenn Sie möchten, gehen wir die einzelnen Positionen gemeinsam durch und klären offene Fragen.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "6. Freundlich nach dem Angebot fragen",
+      "description": "Eine sachliche Nachfrage nach angemessener Zeit, ohne Druck aufzubauen.",
+      "subject": "Betreff: Rückfrage zu unserem Angebot [Angebotsnummer]",
+      "body": "Guten Tag [Name],\n\nvor einiger Zeit haben wir Ihnen unser Angebot für [Leistung] zugesandt. Ich wollte freundlich nachfragen, ob Sie bereits Gelegenheit hatten, es anzusehen.\n\nFalls noch Fragen offen sind oder Sie Anpassungen wünschen, sprechen Sie uns gerne an. Wir geben Ihnen dazu eine klare Rückmeldung.\n\nVielen Dank und freundliche Grüße\n[Name]"
+    },
+    {
+      "title": "7. Angebot anpassen",
+      "description": "Wenn sich Umfang, Material oder Terminwunsch geändert haben.",
+      "subject": "Betreff: Aktualisiertes Angebot für [Projekt]",
+      "body": "Guten Tag [Name],\n\nvielen Dank für Ihre Rückmeldung. Wir haben die gewünschten Änderungen berücksichtigt und das Angebot entsprechend überarbeitet.\n\nDie aktualisierte Fassung finden Sie im Anhang. Bitte beachten Sie insbesondere die geänderten Punkte: [Änderung 1] und [Änderung 2].\n\nWenn alles passt, freuen wir uns über Ihre Bestätigung.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "8. Auftrag bestätigen",
+      "description": "Nach einer eindeutigen Kundenannahme und interner Prüfung.",
+      "subject": "Betreff: Bestätigung Ihres Auftrags – [Projekt]",
+      "body": "Guten Tag [Name],\n\nvielen Dank für Ihre Beauftragung. Wir bestätigen den Auftrag für [Leistung/Projekt] auf Grundlage von [Angebotsnummer/Angebotsdatum].\n\nAls voraussichtlichen Ausführungszeitraum haben wir [Zeitraum] vorgesehen. Den konkreten Termin stimmen wir rechtzeitig mit Ihnen ab.\n\nSollten sich vor Beginn noch Fragen ergeben, melden wir uns.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    },
+    {
+      "title": "9. Termin verbindlich abstimmen",
+      "description": "Wenn ein konkreter Ausführungstermin festgelegt werden soll.",
+      "subject": "Betreff: Abstimmung des Ausführungstermins",
+      "body": "Guten Tag [Name],\n\ngerne möchten wir den Termin für [Arbeiten] mit Ihnen abstimmen.\n\nWir können Ihnen [Datum] ab [Uhrzeit] anbieten. Bitte bestätigen Sie kurz, ob der Termin für Sie passt und ob der Zugang zum Arbeitsbereich gewährleistet ist.\n\nVielen Dank.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "10. Terminverschiebung mitteilen",
+      "description": "Bei Verzögerungen oder notwendigen Änderungen – Grund transparent benennen.",
+      "subject": "Betreff: Änderung unseres Termins am [Datum]",
+      "body": "Guten Tag [Name],\n\nleider müssen wir den für [Datum] geplanten Termin für [Arbeiten] verschieben. Der Grund ist [konkreter, zutreffender Grund].\n\nWir können Ihnen stattdessen [Ersatztermin 1] oder [Ersatztermin 2] anbieten. Bitte teilen Sie uns mit, welcher Termin für Sie besser passt.\n\nWir bedauern die Umstände und danken Ihnen für Ihr Verständnis.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "11. Verspätung am Einsatztag",
+      "description": "Wenn sich die Ankunft am selben Tag verzögert.",
+      "subject": "Betreff: Kurze Information zu unserer Ankunft",
+      "body": "Guten Tag [Name],\n\nwir möchten Sie kurz informieren, dass sich unsere Ankunft heute voraussichtlich um [Dauer] verzögert.\n\nWir rechnen derzeit mit [Uhrzeit]. Sollte sich daran etwas ändern, geben wir Ihnen umgehend Bescheid.\n\nVielen Dank für Ihre Geduld.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "12. Vorbereitung auf den Arbeitstermin",
+      "description": "Damit der Einsatz reibungslos beginnen kann.",
+      "subject": "Betreff: Vorbereitung auf unseren Termin am [Datum]",
+      "body": "Guten Tag [Name],\n\nfür die geplanten Arbeiten am [Datum] möchten wir Sie um eine kurze Vorbereitung bitten:\n\n– Bitte ermöglichen Sie den Zugang zu [Bereich].\n– Bitte räumen Sie [Bereich/Gegenstände] soweit möglich frei.\n– Bitte informieren Sie uns vorab über [besondere Hinweise].\n\nWenn etwas davon nicht möglich ist, geben Sie uns bitte Bescheid. Dann stimmen wir eine passende Lösung ab.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "13. Zwischenstand mitteilen",
+      "description": "Bei längeren Aufträgen oder mehreren Arbeitsschritten.",
+      "subject": "Betreff: Zwischenstand zu Ihrem Projekt [Projekt]",
+      "body": "Guten Tag [Name],\n\nwir möchten Ihnen kurz den aktuellen Stand mitteilen: [bisher erledigte Arbeiten].\n\nAls Nächstes planen wir [nächster Arbeitsschritt]. Nach aktuellem Stand gehen wir davon aus, dass [Zeitplan – nur wenn belastbar].\n\nFalls sich Änderungen ergeben, informieren wir Sie rechtzeitig.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "14. Zusatzarbeit vorab abstimmen",
+      "description": "Bevor nicht vereinbarte Arbeiten ausgeführt oder berechnet werden.",
+      "subject": "Betreff: Rücksprache zu zusätzlichem Arbeitsaufwand",
+      "body": "Guten Tag [Name],\n\nbei der Ausführung haben wir festgestellt, dass zusätzlich [Sachverhalt] erforderlich sein könnte.\n\nDiese Leistung ist nach unserem bisherigen Verständnis nicht Bestandteil des vereinbarten Umfangs. Bevor wir damit beginnen, möchten wir den Aufwand und die möglichen Kosten mit Ihnen abstimmen.\n\nUnsere Einschätzung: [Beschreibung und Preis/Preisspanne, falls geprüft].\n\nBitte geben Sie uns Ihre Rückmeldung, bevor wir die Zusatzarbeit ausführen.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "15. Material- oder Lieferverzögerung",
+      "description": "Wenn Material nicht rechtzeitig verfügbar ist.",
+      "subject": "Betreff: Information zum Material für Ihr Projekt",
+      "body": "Guten Tag [Name],\n\nleider hat sich die Lieferung von [Material] verzögert. Nach aktueller Auskunft wird das Material voraussichtlich am [Datum] verfügbar sein.\n\nDas kann Auswirkungen auf den geplanten Ablauf haben. Wir prüfen derzeit, ob eine Alternative sinnvoll und mit Ihnen abgestimmt möglich ist.\n\nSobald wir einen verlässlichen neuen Zeitplan haben, informieren wir Sie.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "16. Fertigstellung melden",
+      "description": "Nach Abschluss der vereinbarten Arbeiten.",
+      "subject": "Betreff: Ihre Arbeiten sind abgeschlossen",
+      "body": "Guten Tag [Name],\n\nwir möchten Ihnen mitteilen, dass die vereinbarten Arbeiten an [Objekt/Projekt] abgeschlossen sind.\n\nBitte sehen Sie sich das Ergebnis in Ruhe an. Falls Ihnen etwas auffällt oder Sie Rückfragen haben, melden Sie sich bitte unter [Kontaktweg].\n\nVielen Dank für Ihren Auftrag und das entgegengebrachte Vertrauen.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    },
+    {
+      "title": "17. Abnahme oder Übergabe abstimmen",
+      "description": "Für eine gemeinsame Durchsicht des Ergebnisses.",
+      "subject": "Betreff: Termin zur gemeinsamen Durchsicht",
+      "body": "Guten Tag [Name],\n\nwir würden die ausgeführten Arbeiten gerne gemeinsam mit Ihnen durchsehen und die Übergabe abstimmen.\n\nWir schlagen [Datum] um [Uhrzeit] vor. Dabei können wir offene Punkte direkt aufnehmen und das weitere Vorgehen festhalten.\n\nBitte bestätigen Sie kurz, ob der Termin für Sie passt.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "18. Rechnung versenden",
+      "description": "Begleittext zu einer sachlich geprüften Rechnung.",
+      "subject": "Betreff: Rechnung [Rechnungsnummer] zu Ihrem Auftrag",
+      "body": "Guten Tag [Name],\n\nanbei senden wir Ihnen die Rechnung [Rechnungsnummer] für die Arbeiten an [Projekt/Objekt].\n\nBitte beachten Sie das auf der Rechnung angegebene Zahlungsziel und die dort aufgeführten Zahlungsinformationen.\n\nBei Rückfragen zur Rechnung stehen wir Ihnen gerne zur Verfügung.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    },
+    {
+      "title": "19. Zahlungserinnerung freundlich",
+      "description": "Erste freundliche Erinnerung nach Prüfung des Zahlungseingangs.",
+      "subject": "Betreff: Freundliche Erinnerung – Rechnung [Rechnungsnummer]",
+      "body": "Guten Tag [Name],\n\nbei der Prüfung unserer Zahlungseingänge konnten wir bislang keinen Ausgleich der Rechnung [Rechnungsnummer] vom [Datum] feststellen.\n\nMöglicherweise hat sich die Zahlung mit dieser Nachricht überschnitten. Falls nicht, bitten wir Sie, den offenen Betrag unter Angabe der Rechnungsnummer zu überweisen.\n\nSollten Sie bereits gezahlt haben, betrachten Sie diese Nachricht bitte als erledigt.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "20. Auf Rückfrage oder Beschwerde reagieren",
+      "description": "Ruhige Eingangsbestätigung, bevor der Sachverhalt geprüft ist.",
+      "subject": "Betreff: Ihre Rückmeldung zu [Projekt]",
+      "body": "Guten Tag [Name],\n\nvielen Dank, dass Sie uns auf den Punkt aufmerksam gemacht haben. Wir nehmen Ihre Rückmeldung ernst und möchten den Sachverhalt sorgfältig prüfen.\n\nBitte senden Sie uns – sofern noch nicht geschehen – eine kurze Beschreibung und gegebenenfalls Fotos der betroffenen Stelle. Wir prüfen die Angaben und melden uns bis [realistisches Datum] mit einer Rückmeldung.\n\nBis dahin bitten wir um etwas Geduld.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "21. Reklamation nach Prüfung beantworten",
+      "description": "Nur verwenden, wenn die Prüfung abgeschlossen und die Aussage intern abgestimmt ist.",
+      "subject": "Betreff: Rückmeldung zu Ihrer Beanstandung",
+      "body": "Guten Tag [Name],\n\nwir haben Ihre Rückmeldung zu [Sachverhalt] geprüft.\n\nDabei haben wir festgestellt: [konkretes Prüfergebnis]. Als nächsten Schritt schlagen wir vor: [Lösung/Termin/weitere Prüfung].\n\nBitte teilen Sie uns mit, ob der vorgeschlagene Termin für Sie passt. Falls noch etwas offen ist, sprechen wir es gemeinsam durch.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "22. Absage eines Auftrags",
+      "description": "Höfliche Absage, wenn Kapazität oder Leistungsumfang nicht passen.",
+      "subject": "Betreff: Rückmeldung zu Ihrer Anfrage",
+      "body": "Guten Tag [Name],\n\nvielen Dank für Ihre Anfrage und das Interesse an unserem Betrieb.\n\nLeider können wir die gewünschten Arbeiten derzeit nicht übernehmen, da [kurzer, ehrlicher Grund – optional]. Wir möchten Ihnen lieber frühzeitig Bescheid geben, damit Sie entsprechend planen können.\n\nWir danken Ihnen für Ihr Verständnis und wünschen Ihnen für Ihr Vorhaben alles Gute.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "23. Auf Empfehlung reagieren",
+      "description": "Wenn ein Interessent durch einen bestehenden Kunden vermittelt wurde.",
+      "subject": "Betreff: Vielen Dank für Ihre Anfrage",
+      "body": "Guten Tag [Name],\n\nvielen Dank für Ihre Nachricht und die Empfehlung durch [Name der empfehlenden Person, sofern freigegeben].\n\nGerne schauen wir uns Ihr Vorhaben [kurze Beschreibung] an. Für eine erste Einschätzung wären [benötigte Angaben] hilfreich.\n\nAnschließend können wir besprechen, ob und in welchem Zeitraum wir die Arbeiten übernehmen können.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "24. Nach Kundenfeedback fragen",
+      "description": "Nach Abschluss eines Auftrags um sachliches Feedback bitten.",
+      "subject": "Betreff: Wie zufrieden waren Sie mit unserer Arbeit?",
+      "body": "Guten Tag [Name],\n\nwir hoffen, dass Sie mit den ausgeführten Arbeiten zufrieden sind.\n\nIhre Rückmeldung hilft uns, unseren Service weiter zu verbessern. Wenn Sie zwei Minuten Zeit haben, freuen wir uns über eine kurze Antwort: Was hat gut funktioniert und wo können wir uns verbessern?\n\nVielen Dank für Ihren Auftrag.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "25. Um eine Bewertung bitten",
+      "description": "Nur nach tatsächlicher Kundenerfahrung und ohne Gegenleistung oder Druck.",
+      "subject": "Betreff: Ihre Erfahrung mit [Firma]",
+      "body": "Guten Tag [Name],\n\nvielen Dank, dass Sie uns mit den Arbeiten an [Projekt] beauftragt haben.\n\nWenn Sie mit unserer Leistung zufrieden waren, freuen wir uns über eine ehrliche Bewertung unter [Bewertungslink]. Ihre Rückmeldung hilft anderen Interessenten bei ihrer Entscheidung und unterstützt unseren Betrieb.\n\nVielen Dank für Ihre Zeit.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "26. Folgeauftrag anbieten",
+      "description": "Wenn ein passender weiterer Service angeboten werden kann.",
+      "subject": "Betreff: Weitere Unterstützung für [Objekt/Projekt]",
+      "body": "Guten Tag [Name],\n\nbei unserem letzten Auftrag haben wir [bisherige Leistung] für Sie übernommen.\n\nFalls bei Ihnen künftig auch [passende ergänzende Leistung] ansteht, unterstützen wir Sie gerne. Auf Wunsch können wir den Bedarf kurz besprechen und eine unverbindliche Einschätzung geben.\n\nMelden Sie sich einfach, wenn das für Sie interessant ist.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "27. Wartung oder regelmäßigen Service anbieten",
+      "description": "Für wiederkehrende Leistungen mit klarer, transparenter Vereinbarung.",
+      "subject": "Betreff: Vorschlag für regelmäßige Betreuung",
+      "body": "Guten Tag [Name],\n\nfür [Objekt/Anlage/Bereich] könnte eine regelmäßige Betreuung sinnvoll sein.\n\nWir können uns beispielsweise folgenden Umfang vorstellen: [Leistung und Intervall]. Die konkreten Termine, Kosten und enthaltenen Arbeiten würden wir vorab gemeinsam festlegen.\n\nWenn Sie Interesse haben, erstellen wir Ihnen gerne einen passenden Vorschlag.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "28. Saisonale Leistung ankündigen",
+      "description": "Für saisonal passende Dienstleistungen, ohne künstlichen Zeitdruck.",
+      "subject": "Betreff: Planung für [Saison/Zeitraum]",
+      "body": "Guten Tag [Name],\n\n[Frühjahr/Herbst/Winter] steht bevor. Falls Sie für [konkrete saisonale Leistung] Unterstützung benötigen, können wir die Planung gerne frühzeitig abstimmen.\n\nDamit wir den Bedarf einschätzen können, genügt zunächst eine kurze Nachricht mit [relevante Angaben].\n\nWenn Sie bereits einen Wunschtermin haben, teilen Sie ihn uns gerne mit.\n\nFreundliche Grüße\n[Name]"
+    },
+    {
+      "title": "29. Zusammenarbeit mit Geschäftskunden anbahnen",
+      "description": "Erste sachliche Kontaktaufnahme an Hausverwaltungen, Unternehmen oder andere Auftraggeber.",
+      "subject": "Betreff: Unterstützung bei [Leistungsbereich] in [Region]",
+      "body": "Guten Tag [Anrede/Name],\n\nwir sind ein [Gewerk/Unternehmen] aus [Ort/Region] und unterstützen [Zielgruppe] bei [konkrete Leistungen].\n\nGerne würden wir prüfen, ob unser Betrieb Sie bei zukünftigen Aufträgen unterstützen kann. Auf Wunsch senden wir Ihnen eine kurze Leistungsübersicht und Referenzen zu, sofern verfügbar.\n\nWäre ein kurzes Gespräch für Sie grundsätzlich interessant?\n\nFreundliche Grüße\n[Name]\n[Firma]\n[Telefon / Website]"
+    },
+    {
+      "title": "30. Bestehenden Kunden reaktivieren",
+      "description": "Kontakt zu früheren Kunden aufnehmen, wenn ein sachlicher Anlass besteht und die Kontaktaufnahme rechtlich zulässig ist.",
+      "subject": "Betreff: Rückfrage zu Ihrem früheren Auftrag",
+      "body": "Guten Tag [Name],\n\nwir hoffen, dass Sie mit den damaligen Arbeiten an [Projekt/Objekt] weiterhin zufrieden sind.\n\nFalls inzwischen weiterer Bedarf rund um [passender Leistungsbereich] entstanden ist, können Sie sich gerne bei uns melden. Wir prüfen dann, ob wir Sie unterstützen können.\n\nWenn Sie keine weiteren Nachrichten von uns wünschen, teilen Sie uns das bitte kurz mit.\n\nFreundliche Grüße\n[Name]\n[Firma]"
+    }
+  ],
+  "quickstart": [
+    {
+      "heading": "1. Anlass festlegen",
+      "text": "Was soll die Nachricht erreichen – informieren, nachfragen, ein Angebot übermitteln oder einen Termin abstimmen? Wählen Sie die Vorlage, die diesem Ziel am nächsten kommt."
+    },
+    {
+      "heading": "2. Platzhalter ersetzen",
+      "text": "Tragen Sie Namen, Leistung, Termine, Angebotsnummern und weitere konkrete Angaben ein. Löschen Sie alle eckigen Klammern und nicht benötigten Textteile."
+    },
+    {
+      "heading": "3. Inhalt prüfen",
+      "text": "Kontrollieren Sie insbesondere Preise, Leistungsumfang, Fristen, Zahlungsbedingungen, Anhänge und Zusagen. Erfinden Sie keine Details und versprechen Sie nichts, was Ihr Betrieb nicht sicher leisten kann."
+    },
+    {
+      "heading": "4. Ton anpassen und versenden",
+      "text": "Ergänzen Sie bei Bedarf die persönliche Anrede und eine passende Grußformel. Lesen Sie die Nachricht einmal vollständig durch. Prüfen Sie vor werblichen E-Mails außerdem, ob die Kontaktaufnahme rechtlich zulässig ist."
+    }
+  ],
+  "quickstart_note": "Praxisregel: Eine gute Kunden-E-Mail ist konkret, freundlich und kurz. Nennen Sie den nächsten Schritt und – wenn erforderlich – bis wann Sie eine Rückmeldung benötigen.",
+  "description": "Muss es im Handwerksalltag oft schnell gehen? Mit diesen 30 E-Mail-Vorlagen beantworten Sie Kundenanfragen, holen fehlende Angaben ein, versenden Angebote, stimmen Termine ab und begleiten Aufträge bis zur Rechnung. Jede Vorlage enthält einen passenden Betreff, einen direkt anpassbaren Nachrichtentext und einen kurzen Anwendungshinweis. Das Praxisbuch richtet sich an Handwerksbetriebe und lokale Dienstleister, die klar, höflich und professionell kommunizieren möchten – ohne jedes Mal bei null anzufangen. Enthalten sind Muster für Erstkontakt, Angebot, Terminplanung, Zusatzarbeiten, Fertigstellung, Rechnung, Rückfragen und Kundenpflege. Ein kompakter Werkzeugkasten für den betrieblichen E-Mail-Alltag.",
+  "keywords": [
+    "E-Mail Vorlagen Handwerker",
+    "Angebote schreiben Handwerk",
+    "Kundenkommunikation Handwerksbetrieb",
+    "Geschäftliche E-Mail Muster",
+    "Kundenservice kleine Unternehmen",
+    "Auftragsabwicklung Handwerk",
+    "Büroorganisation Handwerker"
+  ],
+  "categories": [
+    "Business / Kommunikation",
+    "Business / Small Business",
+    "Handwerk / Beruf & Karriere"
+  ]
+}
