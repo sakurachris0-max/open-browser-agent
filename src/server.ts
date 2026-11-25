@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
-import { validateTargetUrl } from "./security.js";
+import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -68,18 +68,20 @@ server.registerTool("browser_snapshot", {
 });
 
 server.registerTool("browser_click", {
-  description: "Click the first element matching a CSS selector.",
+  description: "Click the first CSS selector match. Requires OBA_ALLOW_INTERACTIONS=true.",
   inputSchema: { selector: z.string().min(1).max(1000) }
 }, async ({ selector }) => {
+  assertInteractionEnabled();
   const p = currentPage();
   await p.locator(selector).first().click({ timeout: 15000 });
   return { content: [{ type: "text", text: JSON.stringify({ clicked: selector, url: p.url(), title: await p.title() }) }] };
 });
 
 server.registerTool("browser_fill", {
-  description: "Fill an input, textarea or contenteditable element selected by CSS.",
+  description: "Fill an input, textarea or contenteditable element. Requires OBA_ALLOW_INTERACTIONS=true.",
   inputSchema: { selector: z.string().min(1).max(1000), value: z.string().max(20000) }
 }, async ({ selector, value }) => {
+  assertInteractionEnabled();
   await currentPage().locator(selector).first().fill(value, { timeout: 15000 });
   return { content: [{ type: "text", text: JSON.stringify({ filled: selector }) }] };
 });
@@ -175,10 +177,12 @@ server.registerTool("browser_run_steps", {
         await p.goto(target.href, { waitUntil: "domcontentloaded", timeout: 45000 });
         result = { url: p.url(), title: await p.title() };
       } else if (step.action === "click") {
+        assertInteractionEnabled();
         const p = currentPage();
         await p.locator(step.selector).first().click({ timeout: 15000 });
         result = { url: p.url(), title: await p.title() };
       } else if (step.action === "fill") {
+        assertInteractionEnabled();
         await currentPage().locator(step.selector).first().fill(step.value, { timeout: 15000 });
         result = { filled: step.selector };
       } else if (step.action === "wait") {
