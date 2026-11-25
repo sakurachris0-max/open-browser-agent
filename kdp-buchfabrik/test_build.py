@@ -7,7 +7,7 @@ assert data["chapters"], "No chapters"
 pdf=fitz.open(OUT/"manuscript_interior.pdf")
 assert len(pdf)%2==0, f"Expected even page count, got {len(pdf)}"
 assert abs(pdf[0].rect.width/72-6)<.01 and abs(pdf[0].rect.height/72-9)<.01
-text="\\n".join(p.get_text() for p in pdf)
+text="\n".join(p.get_text() for p in pdf)
 assert data["author"] in text
 assert all(c["title"] in text for c in data["chapters"])
 assert not [i for i,p in enumerate(pdf) if len(p.get_text().strip())<50], "Blank page"
