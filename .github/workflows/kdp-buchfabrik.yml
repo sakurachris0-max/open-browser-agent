@@ -1,0 +1,37 @@
+name: KDP Buchfabrik
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - automation/kdp-buchfabrik
+    paths:
+      - 'kdp-buchfabrik/**'
+      - '.github/workflows/kdp-buchfabrik.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare book input
+        working-directory: kdp-buchfabrik
+        run: |
+          python -c "import json,pathlib; p=pathlib.Path('book.json'); p.exists() or p.write_text(pathlib.Path('book.template.json').read_text())"
+      - name: Install dependencies
+        working-directory: kdp-buchfabrik
+        run: pip install -r requirements.txt
+      - name: Build production files
+        working-directory: kdp-buchfabrik
+        run: python build_kdp.py
+      - name: Run quality checks
+        working-directory: kdp-buchfabrik
+        run: python test_build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kdp-production-package
+          path: kdp-buchfabrik/output/
+          if-no-files-found: error
