@@ -1,0 +1,20 @@
+{
+  "title": "Buchtitel hier eintragen",
+  "subtitle": "Untertitel hier eintragen",
+  "author": "Der Denker Christian Hauke",
+  "trim_width_in": 6,
+  "trim_height_in": 9,
+  "description": "Buchbeschreibung für die Produktseite",
+  "keywords": [
+    "Keyword 1",
+    "Keyword 2",
+    "Keyword 3"
+  ],
+  "chapters": [
+    {
+      "title": "Kapitel 1",
+      "description": "Kurze Einordnung",
+      "body": "Hier den vollständigen Kapiteltext einfügen."
+    }
+  ]
+}
