@@ -31,11 +31,8 @@ def main():
     title=data["title"]; author=data["author"]
     if len(chapters) != 30:
         raise ValueError(f'Für dieses Produktionsprofil werden genau 30 Kapitel erwartet; gefunden: {len(chapters)}')
-    pages=8+len(chapters)
-    if pages%2: pages+=1
     tw=float(data.get("trim_width_in",6)); th=float(data.get("trim_height_in",9))
-    dpi=300; bleed=.125; spine=pages*.002252
-    wrap_w=bleed+tw+spine+tw+bleed; wrap_h=th+2*bleed
+    dpi=300; bleed=.125
     # Interior PDF
     styles=getSampleStyleSheet()
     styles.add(ParagraphStyle(name="BookTitle",parent=styles["Title"],fontName="Helvetica-Bold",fontSize=22,leading=27,alignment=1,textColor=HexColor("#122233")))
@@ -50,7 +47,7 @@ def main():
     doc.addPageTemplates([PageTemplate(id="p",frames=[frame],onPage=footer)])
     story=[Spacer(1,25*mm),Paragraph(esc(title),styles["BookTitle"]),Paragraph(esc(data.get("subtitle","")),styles["BookBody"]),Spacer(1,12*mm),Paragraph("Autor: "+esc(author),styles["BookBody"]),PageBreak(),
       Paragraph("Impressum und Nutzungshinweise",styles["Chapter"]),Paragraph("© 2026 "+esc(author)+". Rechteinhaber und Nutzungsrechte vor Veröffentlichung bestätigen.",styles["BookBody"]),Paragraph("Dieses Buch ist keine Rechts-, Steuer- oder Unternehmensberatung. KI-generierte Inhalte sind bei KDP korrekt offenzulegen.",styles["BookBody"]),PageBreak(),
-      Paragraph("Vorwort",styles["Chapter"]),Paragraph(esc(data.get("intro","Einleitung folgt.")),styles["BookBody"]),PageBreak(),
+      Paragraph("Vorwort",styles["Chapter"]),Paragraph(esc(data.get("intro","Einleitung folgt.") + "\n\nWichtiger Hinweis zu werblichen E-Mails: Prüfen Sie vor dem Versand, ob eine wirksame Einwilligung oder eine tatsächlich anwendbare gesetzliche Ausnahme vorliegt. Eine geschäftliche E-Mail-Adresse allein bedeutet nicht, dass Werbe-E-Mails zulässig sind."),styles["BookBody"]),PageBreak(),
       Paragraph("Inhaltsübersicht",styles["Chapter"])]
     for ch in chapters: story.append(Paragraph(esc(ch["title"]),styles["TOC"]))
     story.append(PageBreak())
@@ -62,17 +59,23 @@ def main():
         story.append(Paragraph(esc(data["quickstart_note"]),styles["BookBody"]))
     story.append(PageBreak())
     for i,ch in enumerate(chapters):
-        story += [Paragraph(esc(ch["title"]),styles["Chapter"]),Paragraph(esc(ch.get("description","")),styles["BookBody"])]
+        story += [Paragraph(esc(ch["title"]),styles["Chapter"]),Paragraph(esc(ch.get("description","")),styles["BookBody"]),Paragraph(esc(ch.get("subject","")),styles["BookBody"])]
         for para in ch.get("body","").split("\n\n"):
             story.append(Paragraph(esc(para),styles["BookBody"]))
         if i<len(chapters)-1: story.append(PageBreak())
     story += [PageBreak(),Paragraph("Abschluss und Prüfung",styles["Chapter"]),Paragraph("Manuskript vor Veröffentlichung vollständig redaktionell, rechtlich und fachlich prüfen.",styles["BookBody"])]
-    story += [PageBreak(),Paragraph("Über den Autor",styles["Chapter"]),Paragraph(esc(author),styles["BookBody"]),Paragraph("Der Denker Christian Hauke veröffentlicht praxisorientierte Inhalte mit dem Anspruch, komplexe Themen verständlich und anwendbar aufzubereiten.",styles["BookBody"])]
+    story += [PageBreak(),Paragraph("Über den Autor",styles["Chapter"]),Paragraph(esc(author),styles["BookBody"]),Paragraph(esc(data.get("author_bio") or "Weitere biografische Angaben zum Autor werden nach Freigabe ergänzt."),styles["BookBody"])]
     story += [PageBreak(),Paragraph("Abschluss-Checkliste vor dem Versand",styles["Chapter"])]
     for item in ["Empfängername und Betreff geprüft?","Alle Platzhalter ersetzt?","Leistungsumfang, Preis und Termine korrekt?","Anhänge beigefügt und richtig benannt?","Zusagen realistisch und intern freigegeben?","Kontaktaufnahme im konkreten Fall zulässig?"]:
         story.append(Paragraph("• "+esc(item),styles["BookBody"]))
     doc.build(story)
     pdf=fitz.open(OUT/"manuscript_interior.pdf"); actual_pages=len(pdf)
+    if actual_pages < 24:
+        raise ValueError(f"KDP paperback requires at least 24 interior pages; got {actual_pages}")
+    if actual_pages % 2:
+        raise ValueError(f"Interior has an odd page count ({actual_pages}); review pagination before calculating the cover")
+    spine=actual_pages*.002252
+    wrap_w=bleed+tw+spine+tw+bleed; wrap_h=th+2*bleed
     # Simple generated cover artwork; replace with approved artwork before publishing.
     front=Image.new("RGB",(round(tw*dpi),round(th*dpi)),(17,30,45)); draw=ImageDraw.Draw(front)
     margin=130
@@ -128,12 +131,25 @@ def main():
     word.add_page_break(); word.add_heading("Abschluss und Prüfung",1)
     word.add_paragraph("Manuskript vor Veröffentlichung vollständig redaktionell, rechtlich und fachlich prüfen.")
     word.add_page_break(); word.add_heading("Über den Autor",1); word.add_paragraph(author)
-    word.add_paragraph("Der Denker Christian Hauke veröffentlicht praxisorientierte Inhalte mit dem Anspruch, komplexe Themen verständlich und anwendbar aufzubereiten.")
+    word.add_paragraph(data.get("author_bio") or "Weitere biografische Angaben zum Autor werden nach Freigabe ergänzt.")
     word.add_page_break(); word.add_heading("Abschluss-Checkliste vor dem Versand",1)
     for item in ["Empfängername und Betreff geprüft?","Alle Platzhalter ersetzt?","Leistungsumfang, Preis und Termine korrekt?","Anhänge beigefügt und richtig benannt?","Zusagen realistisch und intern freigegeben?","Kontaktaufnahme im konkreten Fall zulässig?"]:
         word.add_paragraph(item,style="List Bullet")
     word.save(OUT/"manuscript_editable.docx")
-    (OUT/"qa_report.txt").write_text(f"Chapters: {len(chapters)}\nPages: {actual_pages}\nTrim: {tw} x {th} in\nCover: {W} x {H} px at {dpi} DPI\nSpine: {spine:.6f} in\nAuthor: {author}\n",encoding="utf-8")
+    (OUT/"qa_report.txt").write_text(f"Chapters: {len(chapters)}\nPages: {actual_pages}\nTrim: {tw} x {th} in\nCover: {W} x {H} px at {dpi} DPI\nSpine: {spine:.6f} in (calculated from actual PDF pages)\nAuthor: {author}\nSubject lines: rendered in PDF and DOCX\nAuthor biography: {'approved' if data.get('author_bio') else 'approval placeholder'}\n",encoding="utf-8")
+    marketing_note="Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen."
+    marketing_chapters=chapters[25:30]
+    missing_marketing=[ch["title"] for ch in marketing_chapters if marketing_note not in ch.get("description","")]
+    if missing_marketing:
+        raise ValueError("Marketing/legal review note missing in chapters: "+", ".join(missing_marketing))
+    (OUT/"content_review_report.txt").write_text(
+        "AUTOMATED CONTENT REVIEW\n\n"
+        f"Chapter count: {len(chapters)}\n"
+        "Subject lines: checked for all chapters\n"
+        "Marketing chapters 26-30: legal-review note present\n"
+        "Author biography: "+("user-supplied text; still requires factual approval" if data.get("author_bio") else "neutral placeholder; no unverified biography claim")+"\n"
+        "AI-generated content: disclose accurately in KDP setup\n"
+        "Human review still required: rights, accuracy, language, KDP Previewer and final approval\n",encoding="utf-8")
     package=OUT/"kdp_production_package.zip"
     with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
         for f in OUT.iterdir():

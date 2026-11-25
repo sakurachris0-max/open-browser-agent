@@ -2,12 +2,12 @@
   "title": "30 E-Mail-Vorlagen für Handwerker",
   "subtitle": "Angebote schreiben, Kunden gewinnen und professionell kommunizieren",
   "author": "Der Denker Christian Hauke",
-  "trim_width_in": 6.0,
-  "trim_height_in": 9.0,
+  "trim_width_in": 6,
+  "trim_height_in": 9,
   "paper": "white",
   "ink": "black",
   "language": "Deutsch",
-  "intro": "Dieses Praxisbuch enthält 30 E-Mail-Muster für typische Situationen im Handwerks- und Dienstleistungsalltag. Die Texte sind bewusst klar, höflich und direkt gehalten. Sie sollen Zeit sparen und helfen, wichtige Informationen vollständig zu kommunizieren.\n\nSo verwenden Sie die Vorlagen:\n1. Wählen Sie die Situation, die zu Ihrem Vorgang passt.\n2. Ersetzen Sie alle Angaben in eckigen Klammern.\n3. Prüfen Sie Namen, Daten, Preise, Leistungsumfang, Anhänge und Zusagen.\n4. Entfernen Sie alle Hinweise, die nicht zum konkreten Fall passen.\n5. Senden Sie die Nachricht erst, wenn alle Angaben stimmen.\n\nWichtig: Eine Vorlage ersetzt keine fachliche, rechtliche oder kaufmännische Prüfung. Insbesondere bei Angeboten, Vertragsänderungen, Zusatzarbeiten, Mängeln, Zahlungsfristen und Reklamationen müssen die tatsächlichen Vereinbarungen und geltenden Regeln beachtet werden. Versprechen Sie keine Termine, Preise oder Ergebnisse, die Sie nicht sicher einhalten können.\n\nKI-Tipp: Sie können eine Vorlage mit einem KI-Assistenten an Ihren Schreibstil anpassen. Geben Sie dafür nur die notwendigen Informationen ein. Übermitteln Sie keine vertraulichen Kunden-, Zahlungs- oder Gesundheitsdaten, wenn Sie dafür keine geeignete Rechtsgrundlage und keine passende Datenschutzvereinbarung haben.",
+  "intro": "Dieses Praxisbuch enthält 30 E-Mail-Muster für typische Situationen im Handwerks- und Dienstleistungsalltag. Die Texte sind bewusst klar, höflich und direkt gehalten. Sie sollen Zeit sparen und helfen, wichtige Informationen vollständig zu kommunizieren.\n\nSo verwenden Sie die Vorlagen:\n1. Wählen Sie die Situation, die zu Ihrem Vorgang passt.\n2. Ersetzen Sie alle Angaben in eckigen Klammern.\n3. Prüfen Sie Namen, Daten, Preise, Leistungsumfang, Anhänge und Zusagen.\n4. Entfernen Sie alle Hinweise, die nicht zum konkreten Fall passen.\n5. Senden Sie die Nachricht erst, wenn alle Angaben stimmen.\n\nWichtig: Eine Vorlage ersetzt keine fachliche, rechtliche oder kaufmännische Prüfung. Insbesondere bei Angeboten, Vertragsänderungen, Zusatzarbeiten, Mängeln, Zahlungsfristen und Reklamationen müssen die tatsächlichen Vereinbarungen und geltenden Regeln beachtet werden. Versprechen Sie keine Termine, Preise oder Ergebnisse, die Sie nicht sicher einhalten können.\n\nKI-Tipp: Sie können eine Vorlage mit einem KI-Assistenten an Ihren Schreibstil anpassen. Geben Sie dafür nur die notwendigen Informationen ein. Übermitteln Sie keine vertraulichen Kunden-, Zahlungs- oder Gesundheitsdaten, wenn Sie dafür keine geeignete Rechtsgrundlage und keine passende Datenschutzvereinbarung haben.\n\nWichtiger Hinweis zu werblichen E-Mails: Prüfen Sie vor dem Versand, ob eine wirksame Einwilligung oder eine tatsächlich anwendbare gesetzliche Ausnahme vorliegt. Eine geschäftliche E-Mail-Adresse allein bedeutet nicht, dass Werbe-E-Mails zulässig sind.",
   "chapters": [
     {
       "title": "1. Erste Anfrage beantworten",
@@ -161,31 +161,31 @@
     },
     {
       "title": "26. Folgeauftrag anbieten",
-      "description": "Wenn ein passender weiterer Service angeboten werden kann.",
+      "description": "Wenn ein passender weiterer Service angeboten werden kann. Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen.",
       "subject": "Betreff: Weitere Unterstützung für [Objekt/Projekt]",
       "body": "Guten Tag [Name],\n\nbei unserem letzten Auftrag haben wir [bisherige Leistung] für Sie übernommen.\n\nFalls bei Ihnen künftig auch [passende ergänzende Leistung] ansteht, unterstützen wir Sie gerne. Auf Wunsch können wir den Bedarf kurz besprechen und eine unverbindliche Einschätzung geben.\n\nMelden Sie sich einfach, wenn das für Sie interessant ist.\n\nFreundliche Grüße\n[Name]"
     },
     {
       "title": "27. Wartung oder regelmäßigen Service anbieten",
-      "description": "Für wiederkehrende Leistungen mit klarer, transparenter Vereinbarung.",
+      "description": "Für wiederkehrende Leistungen mit klarer, transparenter Vereinbarung. Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen.",
       "subject": "Betreff: Vorschlag für regelmäßige Betreuung",
       "body": "Guten Tag [Name],\n\nfür [Objekt/Anlage/Bereich] könnte eine regelmäßige Betreuung sinnvoll sein.\n\nWir können uns beispielsweise folgenden Umfang vorstellen: [Leistung und Intervall]. Die konkreten Termine, Kosten und enthaltenen Arbeiten würden wir vorab gemeinsam festlegen.\n\nWenn Sie Interesse haben, erstellen wir Ihnen gerne einen passenden Vorschlag.\n\nFreundliche Grüße\n[Name]"
     },
     {
       "title": "28. Saisonale Leistung ankündigen",
-      "description": "Für saisonal passende Dienstleistungen, ohne künstlichen Zeitdruck.",
+      "description": "Für saisonal passende Dienstleistungen, ohne künstlichen Zeitdruck. Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen.",
       "subject": "Betreff: Planung für [Saison/Zeitraum]",
       "body": "Guten Tag [Name],\n\n[Frühjahr/Herbst/Winter] steht bevor. Falls Sie für [konkrete saisonale Leistung] Unterstützung benötigen, können wir die Planung gerne frühzeitig abstimmen.\n\nDamit wir den Bedarf einschätzen können, genügt zunächst eine kurze Nachricht mit [relevante Angaben].\n\nWenn Sie bereits einen Wunschtermin haben, teilen Sie ihn uns gerne mit.\n\nFreundliche Grüße\n[Name]"
     },
     {
       "title": "29. Zusammenarbeit mit Geschäftskunden anbahnen",
-      "description": "Erste sachliche Kontaktaufnahme an Hausverwaltungen, Unternehmen oder andere Auftraggeber.",
+      "description": "Erste sachliche Kontaktaufnahme an Hausverwaltungen, Unternehmen oder andere Auftraggeber. Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen.",
       "subject": "Betreff: Unterstützung bei [Leistungsbereich] in [Region]",
       "body": "Guten Tag [Anrede/Name],\n\nwir sind ein [Gewerk/Unternehmen] aus [Ort/Region] und unterstützen [Zielgruppe] bei [konkrete Leistungen].\n\nGerne würden wir prüfen, ob unser Betrieb Sie bei zukünftigen Aufträgen unterstützen kann. Auf Wunsch senden wir Ihnen eine kurze Leistungsübersicht und Referenzen zu, sofern verfügbar.\n\nWäre ein kurzes Gespräch für Sie grundsätzlich interessant?\n\nFreundliche Grüße\n[Name]\n[Firma]\n[Telefon / Website]"
     },
     {
       "title": "30. Bestehenden Kunden reaktivieren",
-      "description": "Kontakt zu früheren Kunden aufnehmen, wenn ein sachlicher Anlass besteht und die Kontaktaufnahme rechtlich zulässig ist.",
+      "description": "Kontakt zu früheren Kunden aufnehmen, wenn ein sachlicher Anlass besteht und die Kontaktaufnahme rechtlich zulässig ist. Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen.",
       "subject": "Betreff: Rückfrage zu Ihrem früheren Auftrag",
       "body": "Guten Tag [Name],\n\nwir hoffen, dass Sie mit den damaligen Arbeiten an [Projekt/Objekt] weiterhin zufrieden sind.\n\nFalls inzwischen weiterer Bedarf rund um [passender Leistungsbereich] entstanden ist, können Sie sich gerne bei uns melden. Wir prüfen dann, ob wir Sie unterstützen können.\n\nWenn Sie keine weiteren Nachrichten von uns wünschen, teilen Sie uns das bitte kurz mit.\n\nFreundliche Grüße\n[Name]\n[Firma]"
     }
@@ -223,5 +223,6 @@
     "Business / Kommunikation",
     "Business / Small Business",
     "Handwerk / Beruf & Karriere"
-  ]
+  ],
+  "author_bio": ""
 }

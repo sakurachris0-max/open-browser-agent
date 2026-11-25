@@ -29,3 +29,13 @@ python test_build.py
 ## Freigabegrenzen
 
 Die Pipeline erzeugt Produktionsdateien, veröffentlicht aber nicht automatisch bei Amazon KDP. Vor einem Verkauf müssen Rechteinhaberschaft, redaktionelle und fachliche Richtigkeit, KDP-KI-Offenlegung, Preis, Druckvorschau und finale Freigabe geprüft werden. Der automatisch generierte Umschlag ist ein technischer Entwurf und muss visuell abgenommen werden.
+
+
+## Zusätzliche Qualitätssicherung (aktualisiert)
+
+- Betreffzeilen werden im Druck-PDF und in der DOCX-Fassung ausgegeben.
+- Buchrückenbreite wird aus der tatsächlich gerenderten PDF-Seitenzahl berechnet.
+- Marketingnahe Vorlagen 26–30 enthalten einen expliziten Hinweis zur Prüfung der rechtlichen Zulässigkeit und erforderlichen Einwilligung.
+- Nicht bestätigte Autorenbiografien werden nicht erfunden; ohne freigegebenen Text erscheint ein neutraler Platzhalter.
+- Die QA prüft PDF-Seitenränder, Cover-PDF-Abmessungen, DOCX-Vollständigkeit, Content-Review-Bericht und ZIP-Integrität.
+- Ein erfolgreicher Build ist keine Freigabe zum Verkauf; Rechte, KI-Offenlegung und KDP-Previewer bleiben menschliche Freigabepunkte.
