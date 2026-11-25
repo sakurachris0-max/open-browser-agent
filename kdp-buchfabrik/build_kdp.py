@@ -51,7 +51,7 @@ def main():
     story.append(PageBreak())
     for i,ch in enumerate(chapters):
         story += [Paragraph(esc(ch["title"]),styles["Chapter"]),Paragraph(esc(ch.get("description","")),styles["BookBody"])]
-        for para in ch.get("body","").split("\\n\\n"):
+        for para in ch.get("body","").split("\n\n"):
             story.append(Paragraph(esc(para),styles["BookBody"]))
         if i<len(chapters)-1: story.append(PageBreak())
     story += [PageBreak(),Paragraph("Abschluss und Prüfung",styles["Chapter"]),Paragraph("Manuskript vor Veröffentlichung vollständig redaktionell, rechtlich und fachlich prüfen.",styles["BookBody"])]
@@ -73,8 +73,8 @@ def main():
     wrap_path=OUT/"cover_wrap_300dpi.png"; wrap.save(wrap_path,dpi=(dpi,dpi))
     c=canvas.Canvas(str(OUT/"cover_wrap.pdf"),pagesize=(wrap_w*inch,wrap_h*inch))
     c.drawImage(ImageReader(wrap),0,0,width=wrap_w*inch,height=wrap_h*inch); c.showPage(); c.save()
-    (OUT/"metadata.txt").write_text("TITLE: "+title+"\\nSUBTITLE: "+data.get("subtitle","")+"\\nAUTHOR: "+author+"\\nDESCRIPTION: "+data.get("description","")+"\\nKEYWORDS: "+", ".join(data.get("keywords",[]))+"\\nAI DISCLOSURE: Verify and disclose AI-generated text/images in KDP as required.\\n",encoding="utf-8")
-    (OUT/"qa_report.txt").write_text(f"Pages: {actual_pages}\\nTrim: {tw} x {th} in\\nCover: {W} x {H} px at {dpi} DPI\\nSpine: {spine:.6f} in\\n",encoding="utf-8")
+    (OUT/"metadata.txt").write_text("TITLE: "+title+"\nSUBTITLE: "+data.get("subtitle","")+"\nAUTHOR: "+author+"\nDESCRIPTION: "+data.get("description","")+"\nKEYWORDS: "+", ".join(data.get("keywords",[]))+"\\nAI DISCLOSURE: Verify and disclose AI-generated text/images in KDP as required.\\n",encoding="utf-8")
+    (OUT/"qa_report.txt").write_text(f"Pages: {actual_pages}\nTrim: {tw} x {th} in\nCover: {W} x {H} px at {dpi} DPI\nSpine: {spine:.6f} in\n",encoding="utf-8")
     package=OUT/"kdp_production_package.zip"
     with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
         for f in OUT.iterdir():
