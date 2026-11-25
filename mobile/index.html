@@ -41,8 +41,8 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 </section>
 <section class="card">
 <h2>3 · Cloud-Auftrag direkt starten</h2>
-<p class="hint">Sichere GitHub-App-Autorisierung. Kein Personal Access Token im Dashboard. Die Verbindung ist erst verfügbar, wenn der private Dispatch-Worker eingerichtet wurde.</p>
-<div id="authStatus" class="dispatch-status" aria-live="polite">Dispatch-Backend noch nicht bereitgestellt.</div>
+<p class="hint">Sichere GitHub-App-Autorisierung über den bereitgestellten Cloudflare-Worker. Kein Personal Access Token im Dashboard. Verbinde dein GitHub-Konto, um einen lesenden Auftrag direkt zu starten.</p>
+<div id="authStatus" class="dispatch-status" aria-live="polite">Noch nicht mit GitHub verbunden.</div>
 <button id="connectGithub" type="button" disabled>Mit GitHub verbinden</button>
 <button id="dispatchTask" type="button" disabled>Cloud-Auftrag starten</button>
 <button id="disconnectGithub" class="secondary" type="button" hidden>Verbindung auf diesem Gerät beenden</button>
@@ -70,7 +70,7 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 </section>
 <section class="card">
 <h2>6 · Wichtige Grenzen</h2>
-<ul class="steps"><li>Nur öffentliche, nicht angemeldete Websites verwenden.</li><li>Der direkte Start wird erst nach Einrichtung des privaten Dispatch-Backends freigeschaltet. Alternativ bleibt der manuelle GitHub-Start verfügbar.</li><li>Die Seite enthält und speichert keine GitHub-Tokens. Der JSON-Plan bleibt in deinem Browser, bis du ihn kopierst.</li><li>GitHub bewahrt Ergebnis-Artefakte laut Workflow sieben Tage auf.</li></ul>
+<ul class="steps"><li>Nur öffentliche, nicht angemeldete Websites verwenden.</li><li>Der direkte Start benötigt eine aktive GitHub-App-Sitzung. Alternativ bleibt der manuelle GitHub-Start verfügbar.</li><li>Die Seite enthält und speichert keine GitHub-Tokens. Der JSON-Plan bleibt in deinem Browser, bis du ihn kopierst.</li><li>GitHub bewahrt Ergebnis-Artefakte laut Workflow sieben Tage auf.</li></ul>
 <span class="pill">Token-frei im Frontend</span>
 </section>
 <footer>Open Browser Agent · Mobile Steuerzentrale · Statische Oberfläche ohne Tracking oder externe JavaScript-Bibliotheken. Der geschützte Dispatch läuft separat.</footer>
