@@ -1,0 +1,30 @@
+name: KDP Buchfabrik
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'kdp-buchfabrik/**'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kdp-buchfabrik
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Create sample book data if needed
+        run: |
+          if [ ! -f book.json ]; then cp book.template.json book.json; fi
+      - run: python build_kdp.py
+      - run: python test_build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kdp-production-package
+          path: kdp-buchfabrik/output/
+          if-no-files-found: error
