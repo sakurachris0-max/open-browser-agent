@@ -34,6 +34,11 @@ jobs:
         with:
           version: 10.6.2
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
       - name: Checkout Understand Anything
         run: |
           git clone --depth 1 https://github.com/Egonex-AI/Understand-Anything.git "$RUNNER_TEMP/understand-anything"
@@ -42,16 +47,28 @@ jobs:
         working-directory: ${{ runner.temp }}/understand-anything
         run: pnpm install --frozen-lockfile
 
+      - name: Lint upstream project
+        working-directory: ${{ runner.temp }}/understand-anything
+        run: pnpm lint
+
       - name: Build Understand Anything
         working-directory: ${{ runner.temp }}/understand-anything
         run: pnpm build
 
-      - name: Run upstream tests
+      - name: Test core package
+        working-directory: ${{ runner.temp }}/understand-anything
+        run: pnpm --filter @understand-anything/core test
+
+      - name: Test upstream project
         working-directory: ${{ runner.temp }}/understand-anything
         run: pnpm test
 
+      - name: Test Python helpers
+        working-directory: ${{ runner.temp }}/understand-anything
+        run: python -m unittest tests.skill.understand.test_merge_batch_graphs tests.skill.understand.test_merge_subdomain_graphs tests.skill.knowledge.test_parse_knowledge_base -v
+
       - name: Report installation boundary
         run: |
-          echo "Understand Anything source, dependencies, build, and tests were verified on this GitHub-hosted runner."
+          echo "Understand Anything source, dependencies, lint, build, and upstream tests were verified on this GitHub-hosted runner."
           echo "The runner is ephemeral. No LLM analysis was started and no API credentials were used."
           echo "A knowledge graph is generated only when a supported agent client invokes the Understand Anything skills with a configured model provider."
