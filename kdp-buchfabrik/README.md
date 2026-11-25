@@ -1,25 +1,31 @@
 # KDP Buchfabrik
 
-Isolierter Buchproduktionsbereich im Branch `automation/kdp-buchfabrik`. Der bestehende Open-Browser-Agent-Code auf `main` wird nicht verändert.
+Produktionsbereich für **Der Denker Christian Hauke** im Branch `automation/kdp-buchfabrik`. Der Hauptbranch des Open-Browser-Agent-Projekts wird nicht verändert.
 
-## Ablauf
-1. `book.json` aus `book.template.json` erstellen und vollständig ausfüllen.
-2. GitHub Actions manuell starten oder Dateien in diesem Ordner ändern.
-3. Das Artefakt `kdp-production-package` aus dem Workflow herunterladen.
-4. PDF und Umschlag im offiziellen KDP-Previewer prüfen.
+## Aktueller Buchdatensatz
 
-## Automatisiert
-- Satz des Manuskripts als PDF (6 x 9 Zoll)
-- Umschlaggrafik mit Rückenbreite aus der tatsächlichen Seitenzahl
-- Metadaten-Datei und ZIP-Paket
-- technische Tests für Kapitel, Seitenformat, leere Seiten und ZIP-Integrität
+Die kanonische Datei `book.json` enthält das vollständige Buch **„30 E-Mail-Vorlagen für Handwerker“** mit 30 Kapiteln, Vorwort, Schnellstart, Beschreibung und sieben KDP-Keywords. Der Workflow akzeptiert keine Beispieldatei als Ersatz für fehlende Buchdaten.
 
-## Freigabepunkte
-Keine automatische KDP-Anmeldung, kein Upload und keine Veröffentlichung. Rechte, KI-Offenlegung, Preis, Steuerangaben und finale Druckvorschau müssen vor Veröffentlichung geprüft werden. Die generierte Covergrafik ist ein technischer Entwurf und muss vor Verkauf gestalterisch geprüft werden.
+## Automatischer Ablauf
+
+1. Änderung an `kdp-buchfabrik/**` oder manueller Start über GitHub Actions.
+2. Prüfung der Buchdaten: exakt 30 vollständige Kapitel und höchstens sieben Keywords.
+3. Erzeugung von Druck-PDF, editierbarer DOCX-Datei, Vorder- und Gesamtumschlag, Metadaten und Prüfbericht.
+4. Technische Qualitätsprüfung: 38 Seiten, 6 × 9 Zoll, einseitiges Inhaltsverzeichnis, Schnellstart, 300-DPI-Umschlag, DOCX-Vollständigkeit und ZIP-Integrität.
+5. Bereitstellung als GitHub Actions Artifact `kdp-production-package` (30 Tage).
+
+## Start
+
+GitHub → Actions → **KDP Buchfabrik** → **Run workflow**.
 
 ## Lokaler Start
+
 ```bash
 pip install -r requirements.txt
 python build_kdp.py
 python test_build.py
 ```
+
+## Freigabegrenzen
+
+Die Pipeline erzeugt Produktionsdateien, veröffentlicht aber nicht automatisch bei Amazon KDP. Vor einem Verkauf müssen Rechteinhaberschaft, redaktionelle und fachliche Richtigkeit, KDP-KI-Offenlegung, Preis, Druckvorschau und finale Freigabe geprüft werden. Der automatisch generierte Umschlag ist ein technischer Entwurf und muss visuell abgenommen werden.
