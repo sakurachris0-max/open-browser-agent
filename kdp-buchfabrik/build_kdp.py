@@ -85,7 +85,7 @@ def main():
     d=ImageDraw.Draw(wrap); x=round(bleed*dpi)+130
     d.text((x,260),"Ein Buch für die Praxis",font=load_font(48,True),fill=(244,116,0))
     d.text((x,390),title,font=load_font(42,True),fill=(248,248,246))
-    d.rectangle((round((bleed+tw)*dpi),round(bleed*dpi),round((bleed+tw+spine)*dpi),round((bleed+tw+spine)*dpi)),fill=(17,30,45))
+    d.rectangle((round((bleed+tw)*dpi),round(bleed*dpi),round((bleed+tw+spine)*dpi),round((bleed+th)*dpi)),fill=(17,30,45))
     wrap_path=OUT/"cover_wrap_300dpi.png"; wrap.save(wrap_path,dpi=(dpi,dpi))
     c=canvas.Canvas(str(OUT/"cover_wrap.pdf"),pagesize=(wrap_w*inch,wrap_h*inch))
     c.drawImage(ImageReader(wrap),0,0,width=wrap_w*inch,height=wrap_h*inch); c.showPage(); c.save()
