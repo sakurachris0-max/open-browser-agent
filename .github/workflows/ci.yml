@@ -24,3 +24,32 @@ jobs:
       - run: npm run test:dispatch-worker
       - run: node scripts/dashboard-smoke-test.mjs
       - run: node --check scripts/cloud-browser-run.mjs
+      - name: Verify live GitHub OAuth configuration
+        if: github.event_name == 'push'
+        env:
+          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+          WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev
+        run: |
+          set -euo pipefail
+          if [ -z "$APP_CLIENT_ID" ]; then
+            echo "OAuth smoke test skipped: APP_CLIENT_ID repository secret is not configured."
+            exit 0
+          fi
+          headers="$(mktemp)"
+          status="$(curl --silent --show-error --output /dev/null --dump-header "$headers" --write-out '%{http_code}' "$WORKER_URL/auth/login")"
+          if [ "$status" != "302" ]; then
+            echo "::error::Worker /auth/login returned HTTP $status instead of 302."
+            exit 1
+          fi
+          location="$(awk 'BEGIN{IGNORECASE=1} /^Location:/{sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit}' "$headers")"
+          test -n "$location" || { echo "::error::OAuth redirect did not include a Location header."; exit 1; }
+          node --input-type=module - "$location" "$APP_CLIENT_ID" "$WORKER_URL" <<'NODE'
+          const [raw, expectedClientId, worker] = process.argv.slice(2);
+          const u = new URL(raw);
+          if (u.origin !== "https://github.com" || u.pathname !== "/login/oauth/authorize") throw new Error("Worker did not redirect to GitHub's OAuth authorization endpoint.");
+          if (u.searchParams.get("client_id") !== expectedClientId) throw new Error("Worker OAuth client_id does not match the APP_CLIENT_ID repository secret.");
+          if (u.searchParams.get("redirect_uri") !== worker + "/auth/callback") throw new Error("OAuth redirect_uri does not match the registered Worker callback URL.");
+          const response = await fetch(u);
+          if (!response.ok) throw new Error("GitHub OAuth authorization endpoint returned HTTP " + response.status + ". The configured Client ID may be invalid or belong to a different GitHub App.");
+          console.log("OAuth endpoint verified: GitHub accepted the authorization URL and the callback URL matches the deployed Worker. No credentials were printed.");
+          NODE
