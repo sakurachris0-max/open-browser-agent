@@ -30,7 +30,8 @@ for chapter_number in data.get("marketing_chapter_indices", []):
     ch=data["chapters"][chapter_number-1]
     assert "rechtliche Zulässigkeit und erforderliche Einwilligung prüfen." in ch["description"], f"Marketing review note missing: {ch['title']}"
 assert any("Schnellstart" in page for page in page_text), "Quickstart page missing"
-assert all(all_text.count(ch["title"]) >= 2 for ch in data["chapters"]), "A chapter title is missing from the TOC or chapter body"
+normalized_text = " ".join(all_text.split())
+assert all(normalized_text.count(" ".join(ch["title"].split())) >= 2 for ch in data["chapters"]), "A chapter title is missing from the TOC or chapter body"
 near_blank = [i + 1 for i, p in enumerate(pdf) if len(p.get_text().strip()) < 5]
 assert not near_blank, f"Blank pages detected: {near_blank}"
 
