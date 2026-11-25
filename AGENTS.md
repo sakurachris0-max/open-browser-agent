@@ -3,6 +3,14 @@
 ## Project intent
 Build an independent, self-hostable browser automation agent as a free/local-first alternative to hosted browser automation. This repository is not a TinyFish fork and must not claim parity with proprietary hosted functionality.
 
+## Assistant and model policy
+- ChatGPT is the user's primary assistant for planning, repository analysis, documentation, and supported GitHub operations in the connected ChatGPT workspace.
+- Do not require Claude Code, Claude subscriptions, or Anthropic API credentials for the standard development workflow.
+- The standard ChatGPT GitHub connector may be read-only. Repository writes require an explicitly write-enabled integration or a coding agent with repository write access; verify permissions rather than assuming them.
+- GitHub Actions must not assume that this ChatGPT conversation or a ChatGPT subscription is callable as an API. Unattended model calls require a separately configured provider credential or a local model.
+- Understand Anything is an optional upstream codebase knowledge-graph tool, not a native ChatGPT plugin. Do not claim it is installed or has generated a graph until a real run and its output have been verified.
+- Treat Codex PR review as an optional OpenAI-powered automated review. It complements, but is not the same thing as, this ChatGPT conversation.
+
 ## Engineering constraints
 - TypeScript, Node.js 20+, Playwright, MCP.
 - Keep browser execution local by default. Do not add paid cloud dependencies or require API keys for the local browser-control core.

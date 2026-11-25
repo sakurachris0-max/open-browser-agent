@@ -88,6 +88,14 @@ The repository also includes a manually triggered cloud browser workflow. It lau
 
 See [docs/cloud-browser-agent.md](docs/cloud-browser-agent.md) for mobile launch instructions, the supported JSON task format and limitations. ChatGPT prepares the plan; the user manually starts the GitHub Actions run. The cloud runner only supports read-only navigation, waiting, text/link extraction and screenshots; sessions are ephemeral and no login or sensitive actions should be used. For an optional secure one-tap mobile dispatch, see [docs/mobile-direct-dispatch.md](docs/mobile-direct-dispatch.md). It requires a separately deployed Cloudflare Worker and a narrowly permissioned GitHub App; no GitHub token is embedded in the public page. The Android setup hub is available at [mobile/cloudflare.html](mobile/cloudflare.html), with a separate guide to the Cloudflare Worker and Cloudflare MCP setup in [docs/cloudflare-android-setup.md](docs/cloudflare-android-setup.md). Cloudflare MCP and the mobile Worker dispatch are separate integrations.
 
+## ChatGPT-first codebase understanding
+
+ChatGPT is the primary assistant for repository review and GitHub operations in this connected workspace. Repository write capability depends on the connected integration: this workspace has a write-enabled GitHub integration; the standard GitHub connector may be read-only. Claude Code is not required. Understand Anything is an optional upstream knowledge-graph tool; it is not itself a ChatGPT plugin. The architecture, boundaries, and optional Windows/Codex installation path are documented in [docs/understand-anything-chatgpt-integration.md](docs/understand-anything-chatgpt-integration.md).
+
+Use the connected GitHub integration from ChatGPT for repository work; verify its read/write permissions before relying on it to commit changes. For local, offline analysis, the separate Goose + Ollama setup remains available. Do not confuse a ChatGPT subscription with an OpenAI API key: unattended scripts and GitHub Actions model calls need a separately configured API-compatible provider or a local model.
+
+The Claude-specific client guide remains available as an optional legacy setup, but it is not the recommended operating path.
+
 ## Development
 
 Run `npm run check` for TypeScript compilation and unit tests. GitHub Actions runs the same checks on pushes and pull requests.
