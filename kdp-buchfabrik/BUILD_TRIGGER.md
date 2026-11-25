@@ -1,0 +1,1 @@
+Initial GitHub Actions build trigger. Generated automatically for the first CI test.
