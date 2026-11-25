@@ -8,6 +8,7 @@
   Does not change Goose provider/model settings, download models, or start analysis.
 #>
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $repoUrl = 'https://raw.githubusercontent.com/Egonex-AI/Understand-Anything/main/install.ps1'
 $tempInstaller = Join-Path $env:TEMP ('understand-anything-install-' + [guid]::NewGuid().ToString('N') + '.ps1')
@@ -28,10 +29,8 @@ Write-Host '=== Understand Anything -> Goose / Windows ===' -ForegroundColor Cya
 Write-Host 'This installs the official skills only. It will not change your model settings or download a model.'
 Write-Host ''
 
-foreach ($command in @('git')) {
-    if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
-        throw "Required command '$command' was not found. Install Git for Windows, reopen PowerShell, and retry."
-    }
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    throw "Git for Windows was not found on PATH. Install Git, reopen PowerShell, and retry."
 }
 
 Write-Host '[1/4] Downloading the official upstream installer...' -ForegroundColor Yellow
@@ -40,9 +39,6 @@ Invoke-WebRequest -Uri $repoUrl -OutFile $tempInstaller -UseBasicParsing
 try {
     Write-Host '[2/4] Installing official skills into %USERPROFILE%\.agents\skills ...' -ForegroundColor Yellow
     & $tempInstaller codex
-    if ($LASTEXITCODE -ne 0) {
-        throw "The upstream installer returned exit code $LASTEXITCODE."
-    }
 }
 finally {
     Remove-Item -LiteralPath $tempInstaller -Force -ErrorAction SilentlyContinue
@@ -64,6 +60,24 @@ if ($missing.Count -gt 0) {
 }
 
 Write-Host '[4/4] Checking local runtimes (read-only)...' -ForegroundColor Yellow
+$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
+if ($nodeCommand) {
+    $nodeVersion = (& node --version 2>$null)
+    Write-Host "Node.js: $nodeVersion"
+    if ($nodeVersion -match '^v(\d+)\.' -and [int]$Matches[1] -lt 22) {
+        Write-Warning 'Understand Anything requires Node.js 22 or newer for its current build.'
+    }
+} else {
+    Write-Warning 'Node.js was not found on PATH. Install Node.js 22+ before the first /understand analysis.'
+}
+
+$pnpmCommand = Get-Command pnpm -ErrorAction SilentlyContinue
+if ($pnpmCommand) {
+    Write-Host "pnpm: $(& pnpm --version)"
+} else {
+    Write-Warning 'pnpm was not found on PATH. Install pnpm 10+ before the first /understand analysis.'
+}
+
 $ollamaCommand = Get-Command ollama -ErrorAction SilentlyContinue
 if ($ollamaCommand) {
     Write-Host 'Ollama CLI found.' -ForegroundColor Green
@@ -80,7 +94,7 @@ if ($ollamaCommand) {
 $gooseCommand = Get-Command goose -ErrorAction SilentlyContinue
 if ($gooseCommand) {
     Write-Host 'Goose CLI found.' -ForegroundColor Green
-    try { & goose skills list } catch { Write-Warning 'Could not query Goose skills list. Restart Goose Desktop and inspect its Skills extension.' }
+    try { & goose skills list } catch { Write-Warning 'Could not query Goose skills list. Restart Goose Desktop and use /skills to verify discovery.' }
 } else {
     Write-Warning 'Goose CLI was not found on PATH. Goose Desktop may still be installed; check Extensions > Skills.'
 }
