@@ -53,11 +53,13 @@ The workflow-dispatch API requires Actions repository permission **write** for G
 
 In **Settings → Secrets and variables → Actions**, add these three repository secrets:
 
-- **GITHUB_APP_CLIENT_ID** — the Client ID from the GitHub App.
-- **GITHUB_APP_CLIENT_SECRET** — the Client Secret from the GitHub App.
+- **APP_CLIENT_ID** — the Client ID from the GitHub App.
+- **APP_CLIENT_SECRET** — the Client Secret from the GitHub App.
 - **SESSION_SECRET** — a unique random value with at least 32 characters. Generate it with a password manager or a cryptographically secure random generator (for example, `openssl rand -base64 32`). Do not send it in chat or commit it.
 
-Then run **Deploy Mobile Dispatch Worker** again. It will update the Worker and configure the three secrets in Cloudflare. The Worker secrets are not printed in the workflow log.
+**Important:** GitHub reserves the `GITHUB_` prefix for its own system variables. Do not name repository secrets `GITHUB_APP_CLIENT_ID` or `GITHUB_APP_CLIENT_SECRET`; GitHub rejects those names. The deployment workflow reads `APP_CLIENT_ID`, `APP_CLIENT_SECRET`, and `SESSION_SECRET`, then maps them to the Cloudflare Worker secret names `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `SESSION_SECRET`.
+
+Then run **Deploy Mobile Dispatch Worker** again. It will update the Worker and synchronize the three secrets to Cloudflare. The Worker secret values are not printed in the workflow log.
 
 Check **<WORKER_URL>/api/health**; it should return **{"ok":true,"service":"open-browser-agent-dispatch"}**.
 
