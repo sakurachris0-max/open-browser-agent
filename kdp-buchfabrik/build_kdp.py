@@ -29,8 +29,9 @@ def main():
     chapters=data["chapters"]
     if not chapters: raise ValueError("Mindestens ein Kapitel ist erforderlich.")
     title=data["title"]; author=data["author"]
-    if len(chapters) != 30:
-        raise ValueError(f'Für dieses Produktionsprofil werden genau 30 Kapitel erwartet; gefunden: {len(chapters)}')
+    expected_chapters=int(data.get("expected_chapters",len(chapters)))
+    if len(chapters) != expected_chapters:
+        raise ValueError(f'Erwartet werden {expected_chapters} Kapitel; gefunden: {len(chapters)}')
     tw=float(data.get("trim_width_in",6)); th=float(data.get("trim_height_in",9))
     dpi=300; bleed=.125
     # Interior PDF
@@ -138,7 +139,10 @@ def main():
     word.save(OUT/"manuscript_editable.docx")
     (OUT/"qa_report.txt").write_text(f"Chapters: {len(chapters)}\nPages: {actual_pages}\nTrim: {tw} x {th} in\nCover: {W} x {H} px at {dpi} DPI\nSpine: {spine:.6f} in (calculated from actual PDF pages)\nAuthor: {author}\nSubject lines: rendered in PDF and DOCX\nAuthor biography: {'approved' if data.get('author_bio') else 'approval placeholder'}\n",encoding="utf-8")
     marketing_note="Vor Versand als werbliche Nachricht rechtliche Zulässigkeit und erforderliche Einwilligung prüfen."
-    marketing_chapters=chapters[25:30]
+    marketing_indices=data.get("marketing_chapter_indices",[])
+    if any(not isinstance(i,int) or i<1 or i>len(chapters) for i in marketing_indices):
+        raise ValueError("marketing_chapter_indices enthält ungültige Kapitelnummern")
+    marketing_chapters=[chapters[i-1] for i in marketing_indices]
     missing_marketing=[ch["title"] for ch in marketing_chapters if marketing_note not in ch.get("description","")]
     if missing_marketing:
         raise ValueError("Marketing/legal review note missing in chapters: "+", ".join(missing_marketing))
@@ -146,7 +150,7 @@ def main():
         "AUTOMATED CONTENT REVIEW\n\n"
         f"Chapter count: {len(chapters)}\n"
         "Subject lines: checked for all chapters\n"
-        "Marketing chapters 26-30: legal-review note present\n"
+        f"Marketing chapter numbers {marketing_indices}: legal-review note present\n"
         "Author biography: "+("user-supplied text; still requires factual approval" if data.get("author_bio") else "neutral placeholder; no unverified biography claim")+"\n"
         "AI-generated content: disclose accurately in KDP setup\n"
         "Human review still required: rights, accuracy, language, KDP Previewer and final approval\n",encoding="utf-8")

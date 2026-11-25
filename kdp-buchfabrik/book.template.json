@@ -4,7 +4,7 @@
   "author": "Der Denker Christian Hauke",
   "trim_width_in": 6,
   "trim_height_in": 9,
-  "description": "Buchbeschreibung für die Produktseite",
+  "description": "Kurze, sachliche Buchbeschreibung mit Zielgruppe, Nutzen und Inhalt.",
   "keywords": [
     "Keyword 1",
     "Keyword 2",
@@ -12,9 +12,21 @@
   ],
   "chapters": [
     {
-      "title": "Kapitel 1",
-      "description": "Kurze Einordnung",
-      "body": "Hier den vollständigen Kapiteltext einfügen."
+      "title": "1. Beispielkapitel",
+      "description": "Kurzbeschreibung des Kapitels.",
+      "subject": "Betreff: Beispiel",
+      "body": "Hier den vollständigen Inhalt des Kapitels eintragen."
+    },
+    {
+      "title": "2. Beispielkapitel",
+      "description": "Kurzbeschreibung des Kapitels.",
+      "subject": "Betreff: Beispiel",
+      "body": "Hier den vollständigen Inhalt des Kapitels eintragen."
     }
-  ]
+  ],
+  "expected_chapters": 2,
+  "marketing_chapter_indices": [],
+  "author_bio": "",
+  "categories": [],
+  "intro": "Einleitung des Buches. Vor Veröffentlichung redaktionell prüfen."
 }

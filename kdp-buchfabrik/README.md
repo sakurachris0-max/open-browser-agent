@@ -39,3 +39,14 @@ Die Pipeline erzeugt Produktionsdateien, veröffentlicht aber nicht automatisch 
 - Nicht bestätigte Autorenbiografien werden nicht erfunden; ohne freigegebenen Text erscheint ein neutraler Platzhalter.
 - Die QA prüft PDF-Seitenränder, Cover-PDF-Abmessungen, DOCX-Vollständigkeit, Content-Review-Bericht und ZIP-Integrität.
 - Ein erfolgreicher Build ist keine Freigabe zum Verkauf; Rechte, KI-Offenlegung und KDP-Previewer bleiben menschliche Freigabepunkte.
+
+
+## Weitere Bücher anlegen
+
+1. Eine Kopie von `book.template.json` als neuen Buchdatensatz vorbereiten.
+2. Titel, Untertitel, Autor, Format, Einleitung, Kapitel, Beschreibung, Keywords und Kategorien eintragen.
+3. `expected_chapters` auf die tatsächliche Kapitelzahl setzen.
+4. Kapitel mit werblichem Charakter in `marketing_chapter_indices` eintragen und dort den Hinweis zur rechtlichen Prüfung ergänzen.
+5. Den neuen Datensatz als `book.json` im eigenen Buch-Branch verwenden und den Workflow starten.
+
+Der Generator berechnet Seitenzahl und Buchrücken aus dem tatsächlich erzeugten Innen-PDF. Die 24-Seiten-Mindestgrenze, gerade Seitenzahl, Coverabmessungen und Dokumentvollständigkeit werden automatisiert geprüft.

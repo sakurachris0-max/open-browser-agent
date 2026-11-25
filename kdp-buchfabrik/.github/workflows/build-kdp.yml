@@ -38,7 +38,8 @@ jobs:
           import json
           from pathlib import Path
           data = json.loads(Path("book.json").read_text(encoding="utf-8"))
-          assert len(data.get("chapters", [])) == 30, "book.json must contain all 30 chapters"
+          expected = int(data.get("expected_chapters", len(data.get("chapters", []))))
+          assert len(data.get("chapters", [])) == expected, f"Expected {expected} chapters"
           assert len(data.get("keywords", [])) <= 7, "KDP supports at most 7 keyword fields"
           assert all(c.get("title") and c.get("description") and c.get("subject") and c.get("body") for c in data["chapters"]), "A chapter is incomplete"
           print("Canonical book data validated: 30 chapters")

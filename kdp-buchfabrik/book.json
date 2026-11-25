@@ -224,5 +224,13 @@
     "Business / Small Business",
     "Handwerk / Beruf & Karriere"
   ],
-  "author_bio": ""
+  "author_bio": "",
+  "expected_chapters": 30,
+  "marketing_chapter_indices": [
+    26,
+    27,
+    28,
+    29,
+    30
+  ]
 }
