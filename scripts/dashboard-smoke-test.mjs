@@ -41,8 +41,8 @@ try {
   await page.setContent(html, { waitUntil: "load" });
   await page.locator(".run-item").nth(1).waitFor();
 
-  assert.match(await page.locator("#authStatus").innerText(), /noch nicht bereitgestellt/i);
-  assert.equal(await page.locator("#connectGithub").isDisabled(), true);
+  assert.match(await page.locator("#authStatus").innerText(), /Noch nicht mit GitHub verbunden/i);
+  assert.equal(await page.locator("#connectGithub").isDisabled(), false);
   assert.equal(await page.locator("#dispatchTask").isDisabled(), true);
   assert.equal(await page.getByRole("link", { name: /GitHub-Workflow öffnen/ }).isVisible(), true);
   assert.equal(await page.getByRole("link", { name: /Cloudflare-Einrichtung öffnen/ }).isVisible(), true);
@@ -74,7 +74,7 @@ try {
   assert.match(await page.locator("#json").innerText(), /Nur HTTP\/HTTPS-URLs/);
 
   assert.deepEqual(errors, []);
-  console.log("Mobile dashboard smoke test passed: live run list, dispatch locked until backend setup, manual fallback, JSON generation, URL validation and stale-payload clearing.");
+  console.log("Mobile dashboard smoke test passed: configured dispatch backend, login enabled, dispatch locked until session, manual fallback, JSON generation, URL validation and stale-payload clearing.");
 } finally {
   await browser.close();
 }
