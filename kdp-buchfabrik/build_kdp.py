@@ -1,5 +1,5 @@
 from pathlib import Path
-import json, zipfile, math
+import json, zipfile, math, textwrap
 from docx import Document
 from docx.shared import Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -77,14 +77,18 @@ def main():
     front=Image.new("RGB",(round(tw*dpi),round(th*dpi)),(17,30,45)); draw=ImageDraw.Draw(front)
     margin=130
     draw.rounded_rectangle((margin,230,margin+240,252),radius=10,fill=(244,116,0))
-    draw.text((margin,650),title,font=load_font(92,True),fill=(248,248,246),spacing=18)
+    front_title="\n".join(textwrap.wrap(title,width=21))
+    draw.multiline_text((margin,820),front_title,font=load_font(78,True),fill=(248,248,246),spacing=24)
+    front_subtitle="\n".join(textwrap.wrap(data.get("subtitle",""),width=34))
+    draw.multiline_text((margin,1320),front_subtitle,font=load_font(36),fill=(218,224,231),spacing=12)
     draw.text((margin,round(th*dpi)-550),author,font=load_font(38,True),fill=(244,116,0))
     front_path=OUT/"cover_front_300dpi.png"; front.save(front_path,dpi=(dpi,dpi))
     W,H=round(wrap_w*dpi),round(wrap_h*dpi)
     wrap=Image.new("RGB",(W,H),(17,30,45)); wrap.paste(front,(round((bleed+tw+spine)*dpi),round(bleed*dpi)))
     d=ImageDraw.Draw(wrap); x=round(bleed*dpi)+130
     d.text((x,260),"Ein Buch für die Praxis",font=load_font(48,True),fill=(244,116,0))
-    d.text((x,390),title,font=load_font(42,True),fill=(248,248,246))
+    back_title="\n".join(textwrap.wrap(title,width=30))
+    d.multiline_text((x,390),back_title,font=load_font(38,True),fill=(248,248,246),spacing=14)
     d.rectangle((round((bleed+tw)*dpi),round(bleed*dpi),round((bleed+tw+spine)*dpi),round((bleed+th)*dpi)),fill=(17,30,45))
     wrap_path=OUT/"cover_wrap_300dpi.png"; wrap.save(wrap_path,dpi=(dpi,dpi))
     c=canvas.Canvas(str(OUT/"cover_wrap.pdf"),pagesize=(wrap_w*inch,wrap_h*inch))
@@ -124,7 +128,7 @@ def main():
     for item in ["Empfängername und Betreff geprüft?","Alle Platzhalter ersetzt?","Leistungsumfang, Preis und Termine korrekt?","Anhänge beigefügt und richtig benannt?","Zusagen realistisch und intern freigegeben?","Kontaktaufnahme im konkreten Fall zulässig?"]:
         word.add_paragraph(item,style="List Bullet")
     word.save(OUT/"manuscript_editable.docx")
-    (OUT/"qa_report.txt").write_text(f"Chapters: {len(chapters)}\\nPages: {actual_pages}\\nTrim: {tw} x {th} in\\nCover: {W} x {H} px at {dpi} DPI\\nSpine: {spine:.6f} in\\nAuthor: {author}\\n",encoding="utf-8")
+    (OUT/"qa_report.txt").write_text(f"Chapters: {len(chapters)}\nPages: {actual_pages}\nTrim: {tw} x {th} in\nCover: {W} x {H} px at {dpi} DPI\nSpine: {spine:.6f} in\nAuthor: {author}\n",encoding="utf-8")
     package=OUT/"kdp_production_package.zip"
     with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
         for f in OUT.iterdir():
