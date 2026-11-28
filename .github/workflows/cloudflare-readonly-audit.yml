@@ -74,6 +74,14 @@ jobs:
             echo "Read-only Worker inventory and public health endpoint verified."
           fi
           echo "No Worker source, secrets, bindings, or token values were requested or stored."
+          {
+            echo "## Cloudflare read-only audit"
+            echo
+            echo 'The following report is sanitized; no tokens, bindings, or Worker source are included.'
+            echo
+            echo '### Result'
+            jq -r '"- Worker inventory count: " + (.worker_count|tostring) + "\\n- Health endpoint healthy: " + (.worker_health.healthy|tostring) + "\\n- Health HTTP status: " + ((.worker_health.http_status // "unknown")|tostring) + "\\n- Redirect target host: " + (.worker_health.redirect_target // "none") + "\\n- Retrieved at: " + .retrieved_at' audit/report.json
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload sanitized audit report
         if: always()
         uses: actions/upload-artifact@v4
