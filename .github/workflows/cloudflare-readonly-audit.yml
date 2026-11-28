@@ -1,0 +1,69 @@
+name: Cloudflare Read-only Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-readonly-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Inspect Cloudflare Worker inventory (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate existing credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Existing CLOUDFLARE_API_TOKEN repository secret is missing."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Existing CLOUDFLARE_ACCOUNT_ID repository secret is missing."; exit 1; }
+          if ! [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ ]]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID has an unexpected format."
+            exit 1
+          fi
+
+      - name: Query Worker inventory using existing token (GET only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          status="$(curl --silent --show-error --output audit/cloudflare-response.json --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Accept: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts")"
+          if [ "$status" != "200" ]; then
+            echo "::error::Cloudflare Worker inventory returned HTTP $status. Response body is withheld from logs to avoid accidental disclosure."
+            printf '{"ok":false,"http_status":%s,"message":"Cloudflare API request failed; response withheld."}\n' "$status" > audit/report.json
+            exit 1
+          fi
+          jq -e '.success == true and (.result | type == "array")' audit/cloudflare-response.json >/dev/null
+          jq '{
+            ok: true,
+            account_workers: [.result[] | {
+              id: (.id // null),
+              modified_on: (.modified_on // null),
+              etag: (.etag // null),
+              usage_model: (.usage_model // null)
+            }],
+            worker_count: (.result | length),
+            retrieved_at: now | todate
+          }' audit/cloudflare-response.json > audit/report.json
+          rm -f audit/cloudflare-response.json
+          echo "Read-only Worker inventory retrieved. No Worker source, secrets, bindings, or token values were requested or stored."
+
+      - name: Upload sanitized audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-readonly-audit-${{ github.run_id }}
+          path: audit/report.json
+          if-no-files-found: warn
+          retention-days: 3
