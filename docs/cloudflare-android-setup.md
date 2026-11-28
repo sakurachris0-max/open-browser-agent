@@ -75,3 +75,16 @@ A successful Worker deployment does not mean the MCP server is connected. An MCP
 Cloudflare's setup instructions: https://developers.cloudflare.com/agent-setup/prompt.md
 
 These instructions are kept separate from project-specific deployment steps. Recheck the official source when updating supported clients or commands.
+
+
+## E. Audit existing Cloudflare access without creating another token
+
+The repository includes a manual, read-only diagnostic workflow:
+
+- [Cloudflare Read-only Audit](https://github.com/sakurachris0-max/open-browser-agent/actions/workflows/cloudflare-readonly-audit.yml)
+- It uses only the existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets.
+- It sends a GET request to the Cloudflare Worker scripts inventory endpoint. It does not deploy, edit, delete, or retrieve Worker source, bindings, or secret values.
+- The sanitized inventory report is retained as a GitHub Actions artifact for three days.
+- A successful run proves that the existing token can read the Worker inventory. A 403/permission failure means the existing token cannot perform this read operation; do not broaden the deployment token just to make Copilot work.
+
+To run it, open the workflow link, choose **Run workflow**, and start it on `main`. The connected GitHub integration available to this assistant does not expose a workflow-dispatch action, so the first run must be started in GitHub's Actions UI. No token value needs to be copied or shared.
