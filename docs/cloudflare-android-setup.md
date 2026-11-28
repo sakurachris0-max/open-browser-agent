@@ -29,25 +29,29 @@ Follow [Secure mobile workflow dispatch](mobile-direct-dispatch.md) for the full
 
 Never paste Cloudflare or GitHub secrets into ChatGPT, the dashboard, source code, workflow inputs, or screenshots.
 
-## B. Cloudflare MCP for an AI agent
+## B. Cloudflare MCP for GitHub Copilot Cloud Agent
 
-Cloudflare's official agent setup instructions provide these steps for agents in the "other agents" category:
+The repository-level MCP configuration for Copilot Cloud Agent is managed directly in GitHub:
 
-Install Cloudflare Skills:
+- Repository Settings → Copilot → MCP servers.
+- This is separate from the project/client configuration file `.github/mcp.json`; that file is not the source of truth for GitHub.com's repository-level Cloud Agent MCP settings.
+- GitHub currently does not support remote MCP servers that use OAuth in repository-level Copilot Cloud Agent configuration.
+- Cloudflare's official API MCP server supports direct Cloudflare API-token authentication with an `Authorization: Bearer <token>` header. Endpoint: `https://mcp.cloudflare.com/mcp`.
 
-```bash
-npx -y skills add cloudflare/skills --skill '*' --yes --global
-```
+### Least-privilege setup
 
-Register the official remote MCP endpoint with a client that supports Streamable HTTP and OAuth:
+1. Do not reuse the existing `Open Browser Agent Worker Deploy` token. It has `Workers Scripts: Edit` and is intended for deployment, not Copilot inspection.
+2. Create a separate Cloudflare account token restricted to this account, with only:
+   - `Account Resources: Read` (needed for account-token account discovery).
+   - `Workers Scripts: Read` (for read-only Worker inspection).
+3. In GitHub repository Settings → Secrets and variables → Agents, create a repository Agents secret named `COPILOT_MCP_CLOUDFLARE_API_TOKEN`. Do not use an Actions secret for this purpose; Copilot Cloud Agent has a separate Agents secret store.
+4. In Settings → Copilot → MCP servers, configure the Cloudflare server with type `http`, URL `https://mcp.cloudflare.com/mcp`, and an Authorization header referencing `$COPILOT_MCP_CLOUDFLARE_API_TOKEN`.
+5. Allowlist only the Cloudflare MCP tools needed for the task, normally `docs`, `search`, and `execute`. The token's read-only Cloudflare permissions are the actual security boundary because `execute` can call API endpoints.
+6. Verify from a real Copilot Cloud Agent session using a harmless read-only query (for example, list Worker scripts). A green JSON save message proves syntax validation only; it does not prove authentication or connectivity.
 
-```text
-https://mcp.cloudflare.com/mcp
-```
+Cloudflare Skills are optional domain guidance and are installed separately in a Copilot-capable development environment. They are not required for the remote MCP connection.
 
-Cloudflare documents client-specific registration for Codex, Pi, OpenCode, Windsurf/Devin Desktop, Cursor and GitHub Copilot. OAuth is initiated on first tool use (or with the client-specific login command).
-
-**Goose note:** Cloudflare's published setup prompt does not currently list Goose or provide a Goose-specific configuration. Do not assume that a generic MCP YAML example is validated. Confirm the current Goose remote-MCP transport and OAuth support in Goose's own documentation before adding a client configuration. The Cloudflare MCP endpoint is not itself an Android web page and cannot be used directly from ordinary Chrome.
+Never paste Cloudflare tokens into ChatGPT, screenshots, source files, workflow inputs, or the dashboard. Store them only in the dedicated GitHub Agents secret.
 
 ## C. What works from Android
 
