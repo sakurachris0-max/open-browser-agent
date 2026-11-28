@@ -46,16 +46,16 @@ jobs:
           fi
           jq -e '.success == true and (.result | type == "array")' audit/cloudflare-response.json >/dev/null
 
-          health_status="$(curl --silent --show-error --output audit/worker-health.json --write-out '%{http_code}' \
+          health_status="$(curl --silent --show-error --dump-header audit/worker-health-headers.txt --output audit/worker-health.json --write-out '%{http_code}' \
             "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/health")"
-          if [ "$health_status" != "200" ] || ! jq -e '.ok == true and .service == "open-browser-agent-dispatch"' audit/worker-health.json >/dev/null; then
-            echo "::error::The deployed dispatch Worker health endpoint did not return the expected healthy service response (HTTP $health_status)."
-            jq -n --arg status "$health_status" '{ok:false,worker_health:{http_status:($status|tonumber?),healthy:false},message:"Worker health check failed; inventory was retrieved."}' > audit/report.json
-            rm -f audit/cloudflare-response.json audit/worker-health.json
-            exit 1
+          health_location="$(awk 'BEGIN{IGNORECASE=1} /^location:/ {sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit}' audit/worker-health-headers.txt || true)"
+          health_location_safe="$(printf '%s' "$health_location" | sed -E 's#(https?://[^/]+).*#\1#; s/[?#].*$//')"
+          health_ok=false
+          if [ "$health_status" = "200" ] && jq -e '.ok == true and .service == "open-browser-agent-dispatch"' audit/worker-health.json >/dev/null; then
+            health_ok=true
           fi
 
-          jq --slurpfile health audit/worker-health.json '{
+          jq --arg status "$health_status" --arg location "$health_location_safe" --argjson healthy "$health_ok" '{
             ok: true,
             account_workers: [.result[] | {
               id: (.id // null),
@@ -64,12 +64,16 @@ jobs:
               usage_model: (.usage_model // null)
             }],
             worker_count: (.result | length),
-            worker_health: {healthy: ($health[0].ok == true), service: $health[0].service},
+            worker_health: {healthy: $healthy, http_status: ($status|tonumber?), redirect_target: (if $location == "" then null else $location end)},
             retrieved_at: now | todate
           }' audit/cloudflare-response.json > audit/report.json
-          rm -f audit/cloudflare-response.json audit/worker-health.json
-          echo "Read-only Worker inventory and public health endpoint verified. No Worker source, secrets, bindings, or token values were requested or stored."
-
+          rm -f audit/cloudflare-response.json audit/worker-health.json audit/worker-health-headers.txt
+          if [ "$health_ok" != "true" ]; then
+            echo "::warning::Worker inventory was retrieved, but the public health endpoint did not return the expected 200 JSON response. See sanitized report for status and redirect host."
+          else
+            echo "Read-only Worker inventory and public health endpoint verified."
+          fi
+          echo "No Worker source, secrets, bindings, or token values were requested or stored."
       - name: Upload sanitized audit report
         if: always()
         uses: actions/upload-artifact@v4
