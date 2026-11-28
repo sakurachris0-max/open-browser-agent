@@ -32,36 +32,31 @@ A Cloudflare account is required. The Worker is designed for the free Workers pl
 
 Do not add the Cloudflare API token to source files, workflow inputs, or the mobile dashboard.
 
-## 2. Create and install a GitHub App
+## 2. Configure the existing GitHub App
 
-While signed in as **sakurachris0-max**:
+Use the existing GitHub App **Open Browser Agent** owned by **sakurachris0-max**; do not create a duplicate App.
 
-1. Open **GitHub → Settings → Developer settings → GitHub Apps → New GitHub App**.
-2. Name: **Open Browser Agent Mobile Dispatch**.
-3. Homepage URL: **https://sakurachris0-max.github.io/open-browser-agent/**.
-4. User authorization callback URL: **<WORKER_URL>/auth/callback** (replace WORKER_URL with the exact deployed Worker base URL).
-5. Disable webhook delivery (no webhook is used).
-6. Under **Repository permissions**, set **Actions: Read and write** and leave **Metadata: Read-only**. Do not grant Contents, Administration, Secrets, or other permissions.
-7. Under **Where can this GitHub App be installed?**, select **Only on this account**.
-8. Enable the user authorization (OAuth) flow for the App. Save the App.
-9. Install the App and select **Only select repositories → open-browser-agent**.
-10. Record the App's Client ID and generate a Client Secret. Do not paste either value into ChatGPT, the repository, or the mobile page.
+1. Open **GitHub → Settings → Developer settings → GitHub Apps → Open Browser Agent → Edit**.
+2. In the user authorization settings, enable the user authorization (OAuth) flow if it is not already enabled.
+3. Set the **User authorization callback URL** to **https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback**.
+4. Keep the App installed only on this account and selected repository **open-browser-agent**.
+5. Under **Repository permissions**, set **Actions: Read and write** and leave **Metadata: Read-only**. Do not grant Contents, Administration, Secrets, or other permissions.
+6. Save the App. Its Client ID is a public identifier and is pinned in the deployment workflow; do not substitute the numeric App ID or Client Secret.
 
 The workflow-dispatch API requires Actions repository permission **write** for GitHub App user access tokens. See [GitHub's workflow dispatch API documentation](https://docs.github.com/en/rest/actions/workflows?apiVersion=2026-03-10).
 
-## 3. Add GitHub App and session secrets
+## 3. Add only the private GitHub App and session secrets
 
-In **Settings → Secrets and variables → Actions**, add these three repository secrets:
+In **Settings → Secrets and variables → Actions**, add or verify these two repository secrets:
 
-- **APP_CLIENT_ID** — the Client ID from the GitHub App.
-- **APP_CLIENT_SECRET** — the Client Secret from the GitHub App.
-- **SESSION_SECRET** — a unique random value with at least 32 characters. Generate it with a password manager or a cryptographically secure random generator (for example, `openssl rand -base64 32`). Do not send it in chat or commit it.
+- **APP_CLIENT_SECRET** — the Client Secret from the existing GitHub App.
+- **SESSION_SECRET** — a unique random value with at least 32 characters.
 
-**Important:** GitHub reserves the `GITHUB_` prefix for its own system variables. Do not name repository secrets `GITHUB_APP_CLIENT_ID` or `GITHUB_APP_CLIENT_SECRET`; GitHub rejects those names. The deployment workflow reads `APP_CLIENT_ID`, `APP_CLIENT_SECRET`, and `SESSION_SECRET`, then maps them to the Cloudflare Worker secret names `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `SESSION_SECRET`.
+Do not create an **APP_CLIENT_ID** secret. Client IDs are public; the deployment workflow uses the confirmed Client ID from the existing App. Never share the Client Secret or Session Secret in chat, screenshots, the repository, or the mobile page.
 
-Then run **Deploy Mobile Dispatch Worker** again. It will update the Worker and synchronize the three secrets to Cloudflare. The Worker secret values are not printed in the workflow log.
+The deployment workflow maps these two secrets plus the public Client ID to the Cloudflare Worker bindings **GITHUB_APP_CLIENT_ID**, **GITHUB_APP_CLIENT_SECRET**, and **SESSION_SECRET**. The Worker secret values are not printed in workflow logs.
 
-Check **<WORKER_URL>/api/health**; it should return **{"ok":true,"service":"open-browser-agent-dispatch"}**.
+Then run **Deploy Mobile Dispatch Worker** only when a code/config deployment is needed. The workflow checks the OAuth redirect against the pinned Client ID and exact Worker callback.
 
 ## 3. Connect the dashboard
 
