@@ -61,7 +61,7 @@ In **Settings → Secrets and variables → Actions**, add these three repositor
 
 Then run **Deploy Mobile Dispatch Worker** again. It will update the Worker and synchronize the three secrets to Cloudflare. The Worker secret values are not printed in the workflow log.
 
-Check **<WORKER_URL>/api/health**; it should return **{"ok":true,"service":"open-browser-agent-dispatch"}**.
+Check **<WORKER_URL>/api/health** after all three secrets have been deployed. It should return HTTP **200** and **{"ok":true,"ready":true,"service":"open-browser-agent-dispatch"}**. Before the GitHub App and session secrets exist, the endpoint returns HTTP **503** with `ready:false`; the mobile dashboard then keeps direct dispatch disabled and leaves the manual GitHub Actions route available.
 
 ## 3. Connect the dashboard
 
