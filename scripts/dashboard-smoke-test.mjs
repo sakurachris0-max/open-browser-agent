@@ -42,7 +42,7 @@ try {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      headers: { "access-control-allow-origin": "https://sakurachris0-max.github.io" },
+      headers: { "access-control-allow-origin": "*" },
       body: JSON.stringify({ ok: true, service: "open-browser-agent-dispatch" })
     });
   });
