@@ -80,7 +80,11 @@ jobs:
             echo 'The following report is sanitized; no tokens, bindings, or Worker source are included.'
             echo
             echo '### Result'
-            jq -r '"- Worker inventory count: " + (.worker_count|tostring) + "\\n- Health endpoint healthy: " + (.worker_health.healthy|tostring) + "\\n- Health HTTP status: " + ((.worker_health.http_status // "unknown")|tostring) + "\\n- Redirect target host: " + (.worker_health.redirect_target // "none") + "\\n- Retrieved at: " + .retrieved_at' audit/report.json
+            jq -r '"- Worker inventory count: " + (.worker_count|tostring)' audit/report.json
+            jq -r '"- Health endpoint healthy: " + (.worker_health.healthy|tostring)' audit/report.json
+            jq -r '"- Health HTTP status: " + ((.worker_health.http_status // "unknown")|tostring)' audit/report.json
+            jq -r '"- Redirect target host: " + (.worker_health.redirect_target // "none")' audit/report.json
+            jq -r '"- Retrieved at: " + .retrieved_at' audit/report.json
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload sanitized audit report
         if: always()
