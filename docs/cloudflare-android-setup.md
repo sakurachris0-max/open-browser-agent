@@ -23,7 +23,7 @@ Follow [Secure mobile workflow dispatch](mobile-direct-dispatch.md) for the full
    - `CLOUDFLARE_ACCOUNT_ID`
 4. Run **Deploy Mobile Dispatch Worker** in GitHub Actions. The first run deploys the Worker in bootstrap mode.
 5. Create and install the restricted GitHub App as described in [mobile-direct-dispatch.md](mobile-direct-dispatch.md).
-6. Add `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and a random `SESSION_SECRET` (at least 32 characters) as repository secrets.
+6. Add `APP_CLIENT_SECRET` and a random `SESSION_SECRET` (at least 32 characters) as repository Actions secrets. The public GitHub App Client ID is pinned in the deployment workflow; do not create an `APP_CLIENT_ID` secret.
 7. Run the deployment workflow again. Configure the Worker URL in `mobile/index.html` as described in the dispatch guide and let GitHub Pages redeploy.
 8. Open the dashboard on Android, connect GitHub, and run a read-only test against `https://example.com`.
 
