@@ -38,8 +38,18 @@ try {
     });
   });
 
+  await page.route("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/health", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "https://sakurachris0-max.github.io" },
+      body: JSON.stringify({ ok: true, service: "open-browser-agent-dispatch" })
+    });
+  });
+
   await page.setContent(html, { waitUntil: "load" });
   await page.locator(".run-item").nth(1).waitFor();
+  await page.waitForFunction(() => document.querySelector("#connectGithub")?.disabled === false);
 
   assert.match(await page.locator("#authStatus").innerText(), /Noch nicht mit GitHub verbunden/i);
   assert.equal(await page.locator("#connectGithub").isDisabled(), false);
@@ -73,8 +83,58 @@ try {
   assert.equal(await page.locator("#copy").isEnabled(), false);
   assert.match(await page.locator("#json").innerText(), /Nur HTTP\/HTTPS-URLs/);
 
+  
+  const offlinePage = await browser.newPage();
+  await offlinePage.route("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/health", async (route) => {
+    await route.abort("failed");
+  });
+  await offlinePage.setContent(html, { waitUntil: "load" });
+  await offlinePage.waitForFunction(() => document.querySelector("#authStatus")?.textContent.includes("nicht erreichbar"));
+  assert.equal(await offlinePage.locator("#connectGithub").isDisabled(), true);
+  assert.equal(await offlinePage.locator("#dispatchTask").isDisabled(), true);
+  assert.match(await offlinePage.locator("#authStatus").innerText(), /manuelle GitHub-Start bleibt verfügbar/i);
+  await offlinePage.close();
+
+  const dispatchPage = await browser.newPage();
+  await dispatchPage.route("https://sakurachris0-max.github.io/open-browser-agent/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "text/html", body: html });
+  });
+  await dispatchPage.route("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/health", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "https://sakurachris0-max.github.io" },
+      body: JSON.stringify({ ok: true, service: "open-browser-agent-dispatch" })
+    });
+  });
+  let dispatchedBody = null;
+  await dispatchPage.route("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/dispatch", async (route) => {
+    dispatchedBody = JSON.parse(route.request().postData() ?? "{}");
+    assert.equal(route.request().headers()["authorization"], "Bearer smoke-test-session");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "https://sakurachris0-max.github.io" },
+      body: JSON.stringify({
+        ok: true,
+        runsUrl: "https://github.com/sakurachris0-max/open-browser-agent/actions"
+      })
+    });
+  });
+  await dispatchPage.goto("https://sakurachris0-max.github.io/open-browser-agent/#session=smoke-test-session");
+  await dispatchPage.waitForFunction(() => document.querySelector("#dispatchTask")?.disabled === false);
+  assert.match(await dispatchPage.locator("#authStatus").innerText(), /GitHub-Verbindung aktiv/i);
+  await dispatchPage.locator("#url").fill("https://example.org/direct-dispatch");
+  await dispatchPage.locator("#task").selectOption("screenshot");
+  await dispatchPage.locator("#generate").click();
+  await dispatchPage.locator("#dispatchTask").click();
+  await dispatchPage.waitForFunction(() => document.querySelector("#dispatchStatus")?.textContent.includes("GitHub hat den Auftrag angenommen"));
+  assert.equal(dispatchedBody.task_json ? JSON.parse(dispatchedBody.task_json).startUrl : null, "https://example.org/direct-dispatch");
+  assert.match(await dispatchPage.locator("#dispatchStatus").innerText(), /GitHub hat den Auftrag angenommen/i);
+  await dispatchPage.close();
+
   assert.deepEqual(errors, []);
-  console.log("Mobile dashboard smoke test passed: configured dispatch backend, login enabled, dispatch locked until session, manual fallback, JSON generation, URL validation and stale-payload clearing.");
+  console.log("Mobile dashboard smoke test passed: backend health gating, offline fallback, OAuth session handoff, direct dispatch, run history, JSON generation and URL validation.");
 } finally {
   await browser.close();
 }
