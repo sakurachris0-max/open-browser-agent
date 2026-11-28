@@ -57,3 +57,19 @@ Record for each task: completion, final answer quality, elapsed time, Ollama mod
 ## Safety boundary
 
 Browser Use runs model-generated Python in a persistent REPL. Domain allowlists are guardrails, not a security sandbox. Keep this experiment on a trusted local machine; do not expose its browser debugging port or pass secrets to the model. Never run it against logged-in customer, payment, email, or publishing accounts.
+
+
+## Android users: use the existing cloud browser
+
+This Browser Use experiment is **not required to operate Open Browser Agent from an Android phone**. It is a separate local evaluation harness for a trusted laptop with Python, Ollama, and Chromium.
+
+For phone-based operation, use the existing mobile-first cloud workflow instead:
+
+- Open the [Android control dashboard](https://sakurachris0-max.github.io/open-browser-agent/).
+- The dashboard creates bounded, read-only task plans and shows recent cloud runs.
+- If the secure Cloudflare dispatch Worker and GitHub App are configured, connect GitHub in the dashboard and start a task there.
+- Otherwise, use the [Cloud Browser Agent workflow](https://github.com/sakurachris0-max/open-browser-agent/actions/workflows/cloud-browser-agent.yml) manually.
+
+The cloud browser runs on GitHub-hosted infrastructure; the Windows laptop and local Ollama do not need to be online. The existing cloud workflow is deliberately limited to public, unauthenticated pages and read-only actions. It does not support logins, form submission, purchases, sending messages, or account changes.
+
+**Architecture decision:** keep the current Playwright cloud workflow as the practical Android execution path. Evaluate Browser Use separately before considering any integration. Do not replace the existing runtime or imply that the Browser Use local runner works on Android.
