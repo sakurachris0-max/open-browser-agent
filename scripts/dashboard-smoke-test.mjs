@@ -43,7 +43,7 @@ try {
       status: 200,
       contentType: "application/json",
       headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify({ ok: true, service: "open-browser-agent-dispatch" })
+      body: JSON.stringify({ ok: true, ready: true, service: "open-browser-agent-dispatch" })
     });
   });
 
@@ -95,6 +95,21 @@ try {
   assert.match(await offlinePage.locator("#authStatus").innerText(), /manuelle GitHub-Start bleibt verfügbar/i);
   await offlinePage.close();
 
+  const staleWorkerPage = await browser.newPage();
+  await staleWorkerPage.route("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/health", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ ok: true, service: "open-browser-agent-dispatch" })
+    });
+  });
+  await staleWorkerPage.setContent(html, { waitUntil: "load" });
+  await staleWorkerPage.waitForFunction(() => document.querySelector("#authStatus")?.textContent.includes("nicht erreichbar"));
+  assert.equal(await staleWorkerPage.locator("#connectGithub").isDisabled(), true);
+  assert.equal(await staleWorkerPage.locator("#dispatchTask").isDisabled(), true);
+  await staleWorkerPage.close();
+
   const dispatchPage = await browser.newPage();
   await dispatchPage.route("https://sakurachris0-max.github.io/open-browser-agent/**", async (route) => {
     await route.fulfill({ status: 200, contentType: "text/html", body: html });
@@ -104,7 +119,7 @@ try {
       status: 200,
       contentType: "application/json",
       headers: { "access-control-allow-origin": "https://sakurachris0-max.github.io" },
-      body: JSON.stringify({ ok: true, service: "open-browser-agent-dispatch" })
+      body: JSON.stringify({ ok: true, ready: true, service: "open-browser-agent-dispatch" })
     });
   });
   let dispatchedBody = null;
