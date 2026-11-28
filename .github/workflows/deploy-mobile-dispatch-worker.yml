@@ -29,21 +29,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add repository secret CLOUDFLARE_API_TOKEN first."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add repository secret CLOUDFLARE_ACCOUNT_ID first."; exit 1; }
           count=0
-          for value in "$APP_CLIENT_ID" "$APP_CLIENT_SECRET" "$SESSION_SECRET"; do
+          for value in "$APP_CLIENT_SECRET" "$SESSION_SECRET"; do
             if [ -n "$value" ]; then count=$((count + 1)); fi
           done
-          if [ "$count" -eq 1 ] || [ "$count" -eq 2 ]; then
-            echo "::error::Add all three repository secrets before deployment: APP_CLIENT_ID, APP_CLIENT_SECRET, SESSION_SECRET. GitHub does not allow repository secret names beginning with GITHUB_. No Worker deployment was started."
+          if [ "$count" -eq 1 ]; then
+            echo "::error::Add both repository secrets before deployment: APP_CLIENT_SECRET and SESSION_SECRET. No Worker deployment was started."
             exit 1
           fi
-          if [ "$count" -eq 3 ]; then
+          if [ "$count" -eq 2 ]; then
             if [ "${#SESSION_SECRET}" -lt 32 ]; then
               echo "::error::SESSION_SECRET must contain at least 32 characters."
               exit 1
@@ -71,7 +70,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+          APP_CLIENT_ID: Iv23liJRT2cMQT0GoUJT
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
@@ -82,7 +81,7 @@ jobs:
       - name: Verify GitHub OAuth authorization endpoint
         if: steps.credentials.outputs.configure_secrets == 'true'
         env:
-          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+          APP_CLIENT_ID: Iv23liJRT2cMQT0GoUJT
           WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev
         run: |
           set -euo pipefail
@@ -98,7 +97,7 @@ jobs:
           const [raw, expectedClientId, worker] = process.argv.slice(2);
           const u = new URL(raw);
           if (u.origin !== "https://github.com" || u.pathname !== "/login/oauth/authorize") throw new Error("Worker did not redirect to GitHub's OAuth authorization endpoint.");
-          if (u.searchParams.get("client_id") !== expectedClientId) throw new Error("Worker OAuth client_id does not match the APP_CLIENT_ID repository secret.");
+          if (u.searchParams.get("client_id") !== expectedClientId) throw new Error("Worker OAuth client_id does not match the configured Open Browser Agent GitHub App Client ID.");
           if (u.searchParams.get("redirect_uri") !== worker + "/auth/callback") throw new Error("OAuth redirect_uri does not match the registered Worker callback URL.");
           const response = await fetch(u);
           if (!response.ok) throw new Error("GitHub OAuth authorization endpoint returned HTTP " + response.status + ". The configured Client ID may be invalid or belong to a different GitHub App.");
