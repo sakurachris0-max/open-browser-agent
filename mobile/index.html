@@ -94,7 +94,7 @@ async function checkDispatchBackend(){
  try{
   const response=await fetch(DISPATCH_API_BASE+"/api/health",{headers:{Accept:"application/json"},cache:"no-store"});
   const data=await response.json();
-  dispatchBackendReady=response.ok&&data.ok===true&&data.service==="open-browser-agent-dispatch";
+  dispatchBackendReady=response.ok&&data.ok===true&&data.ready===true&&data.service==="open-browser-agent-dispatch";
  }catch{dispatchBackendReady=false}
  renderDispatchAuth();
 }
