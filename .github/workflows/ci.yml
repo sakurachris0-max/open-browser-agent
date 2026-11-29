@@ -45,9 +45,14 @@ jobs:
           if (u.origin !== "https://github.com" || u.pathname !== "/login/oauth/authorize") throw new Error("Worker did not redirect to GitHub's OAuth authorization endpoint.");
           if (u.searchParams.get("client_id") !== expectedClientId) throw new Error("Worker OAuth client_id does not match the configured Open Browser Agent GitHub App Client ID.");
           if (u.searchParams.get("redirect_uri") !== worker + "/auth/callback") throw new Error("OAuth redirect_uri does not match the registered Worker callback URL.");
-          const response = await fetch(u);
-          if (!response.ok) throw new Error("GitHub OAuth authorization endpoint returned HTTP " + response.status + ". The configured Client ID may be invalid or belong to a different GitHub App.");
-          console.log("OAuth endpoint verified: GitHub accepted the authorization URL and the callback URL matches the deployed Worker. No credentials were printed.");
+          const response = await fetch(u, { redirect: "follow" });
+          const page = await response.text();
+          const pageTitle = page.match(/<title[^>]*>(.*?)<\\/title>/is)?.[1]?.replace(/\\s+/g, " ").trim() ?? "(no title)";
+          console.log("OAuth diagnostic: HTTP " + response.status + "; final URL " + response.url + "; title " + pageTitle);
+          if (!response.ok || /didn.t find anything here|page not found|404 - not found/i.test(page)) {
+            throw new Error("GitHub returned a not-found page for the configured OAuth authorization URL. Verify that the Client ID belongs to this GitHub App and that the app's OAuth settings are enabled.");
+          }
+          console.log("OAuth endpoint verified: GitHub returned a non-404 authorization page and the callback URL matches the deployed Worker. No credentials were printed.");
           NODE
 
       - name: Verify live Pages dashboard and Worker readiness
