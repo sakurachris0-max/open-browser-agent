@@ -109,3 +109,46 @@ test("Worker refuses dispatch without an authenticated GitHub session", async ()
   assert.equal(response.status, 401);
   assert.match((await response.json()).error, /Sign in with GitHub/);
 });
+
+test("GitHub OAuth login redirects with the configured callback and a matching secure state cookie", async () => {
+  const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/login"), env);
+  assert.equal(response.status, 302);
+  const location = new URL(response.headers.get("Location"));
+  assert.equal(location.origin, "https://github.com");
+  assert.equal(location.pathname, "/login/oauth/authorize");
+  assert.equal(location.searchParams.get("client_id"), env.GITHUB_APP_CLIENT_ID);
+  assert.equal(location.searchParams.get("redirect_uri"), "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
+  assert.equal(location.searchParams.get("allow_signup"), "false");
+  const state = location.searchParams.get("state");
+  assert.match(state, /^[A-Za-z0-9_-]{32}$/);
+  const cookie = response.headers.get("Set-Cookie");
+  assert.ok(cookie);
+  assert.match(cookie, /^oba_oauth_state=/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /Path=\/auth\/callback/);
+  assert.match(cookie, /Max-Age=600/);
+  assert.equal(cookie.split(";")[0].slice("oba_oauth_state=".length), state);
+});
+
+test("GitHub OAuth callback rejects missing or mismatched state and clears the state cookie", async () => {
+  const missing = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=fake-code"), env);
+  assert.equal(missing.status, 400);
+  assert.match(await missing.text(), /state check failed/i);
+  assert.match(missing.headers.get("Set-Cookie") || "", /Max-Age=0/);
+
+  const mismatch = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=fake-code&state=one", {
+    headers: { Cookie: "oba_oauth_state=two" }
+  }), env);
+  assert.equal(mismatch.status, 400);
+  assert.match(await mismatch.text(), /state check failed/i);
+  assert.match(mismatch.headers.get("Set-Cookie") || "", /Max-Age=0/);
+});
+
+test("GitHub OAuth login refuses to start without App credentials", async () => {
+  const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/login"), unconfiguredEnv);
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /credentials are not configured/i);
+});
+
