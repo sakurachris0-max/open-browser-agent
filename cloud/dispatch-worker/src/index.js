@@ -137,11 +137,10 @@ async function login(request, env) {
     return new Response("GitHub App credentials or session security configuration are not configured.", { status: 503 });
   }
   const state = await createOAuthState(env.SESSION_SECRET);
-  const callback = new URL("/auth/callback", request.url).toString();
   const authorize = new URL("https://github.com/login/oauth/authorize");
   authorize.searchParams.set("client_id", env.GITHUB_APP_CLIENT_ID);
-  authorize.searchParams.set("redirect_uri", callback);
   authorize.searchParams.set("state", state);
+  authorize.searchParams.set("login", OWNER);
   authorize.searchParams.set("allow_signup", "false");
   return new Response(null, {
     status: 302,
@@ -156,11 +155,10 @@ async function callback(request, env) {
   }
   const code = url.searchParams.get("code");
   if (!code) return new Response("GitHub authorization was cancelled or did not return a code.", { status: 400 });
-  const callbackUrl = new URL("/auth/callback", request.url).toString();
   const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { "Accept": "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code, redirect_uri: callbackUrl })
+    body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code })
   });
   const tokenData = await tokenResponse.json();
   if (!tokenResponse.ok || !tokenData.access_token) return new Response("GitHub authorization failed. Check the GitHub App configuration.", { status: 502 });
