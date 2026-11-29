@@ -58,6 +58,8 @@ The deployment workflow maps these two secrets plus the public Client ID to the 
 
 Then run **Deploy Mobile Dispatch Worker** only when a code/config deployment is needed. The workflow checks the OAuth redirect against the pinned Client ID and exact Worker callback.
 
+After deployment, check **<WORKER_URL>/api/health**. A configured Worker should return HTTP **200** with `{"ok":true,"ready":true,"service":"open-browser-agent-dispatch"}`. If the Worker is unavailable or any required GitHub App/session binding is missing, it should not be treated as ready; the dashboard must keep direct dispatch disabled and preserve the manual GitHub Actions fallback.
+
 ## 3. Connect the dashboard
 
 In **mobile/index.html**, set **DISPATCH_API_BASE** to the exact deployed Worker base URL (no trailing slash), commit the change, and wait for the GitHub Pages deployment. The frontend code is intentionally inert until this endpoint is configured. This is a one-line configuration change; do not put any token or secret into the file.
