@@ -62,6 +62,8 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string")
   );
   env.OBA_PROFILE_DIR = profileDir;
+  env.NODE_ENV = "test";
+  env.OBA_TEST_ALLOW_LOOPBACK = "true";
   env.OBA_HEADLESS = "true";
   env.OBA_READ_ONLY = "true";
   env.OBA_ALLOW_INTERACTIONS = "true";
