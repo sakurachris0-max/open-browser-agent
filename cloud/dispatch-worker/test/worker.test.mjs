@@ -117,14 +117,16 @@ test("GitHub OAuth login uses the registered callback, pins the owner account an
   assert.equal(location.origin, "https://github.com");
   assert.equal(location.pathname, "/login/oauth/authorize");
   assert.equal(location.searchParams.get("client_id"), env.GITHUB_APP_CLIENT_ID);
+  assert.equal(location.searchParams.get("redirect_uri"), "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
   assert.equal(location.searchParams.get("login"), "sakurachris0-max");
-  assert.equal(location.searchParams.has("redirect_uri"), false);
   assert.equal(location.searchParams.get("allow_signup"), "false");
+  const cookie = response.headers.get("Set-Cookie");
+  assert.match(cookie, /^oba_oauth_state=.+; HttpOnly; Secure; SameSite=Lax; Path=\/auth\/callback; Max-Age=600$/);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
   const state = location.searchParams.get("state");
   assert.ok(state?.includes("."));
   assert.equal(await verifyOAuthState(state, env.SESSION_SECRET), true);
   assert.equal(await verifyOAuthState(state, "a-different-session-secret-that-is-long-enough"), false);
-  assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
 test("GitHub OAuth callback rejects invalid or expired state before contacting GitHub", async () => {
@@ -146,7 +148,7 @@ test("GitHub OAuth callback exchanges code, verifies owner and returns a short-l
       assert.equal(body.client_id, env.GITHUB_APP_CLIENT_ID);
       assert.equal(body.client_secret, env.GITHUB_APP_CLIENT_SECRET);
       assert.equal(body.code, "test-code");
-      assert.equal(Object.hasOwn(body, "redirect_uri"), false);
+      assert.equal(body.redirect_uri, "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
       return new Response(JSON.stringify({ access_token: "ghu_test_token" }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url === "https://api.github.com/user") {
@@ -156,8 +158,12 @@ test("GitHub OAuth callback exchanges code, verifies owner and returns a short-l
     throw new Error("Unexpected external request in OAuth test: " + url);
   };
   try {
-    const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=test-code&state=" + encodeURIComponent(state)), env);
+    const cookie = login.headers.get("Set-Cookie").split(";")[0];
+    const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=test-code&state=" + encodeURIComponent(state), {
+      headers: { Cookie: cookie }
+    }), env);
     assert.equal(response.status, 302);
+    assert.match(response.headers.get("Set-Cookie"), /^oba_oauth_state=;.*Max-Age=0$/);
     const destination = new URL(response.headers.get("Location"));
     assert.equal(destination.origin + destination.pathname, "https://sakurachris0-max.github.io/open-browser-agent/");
     const sessionToken = new URLSearchParams(destination.hash.slice(1)).get("session");
