@@ -75,13 +75,11 @@ jobs:
           import { readFileSync } from "node:fs";
           const [bodyPath, headersPath, expectedOrigin] = process.argv.slice(2);
           const body = JSON.parse(readFileSync(bodyPath, "utf8"));
-          const headers = readFileSync(headersPath, "utf8");
+          const headers = readFileSync(headersPath, "utf8").toLowerCase();
           if (body.ok !== true || body.ready !== true || body.service !== "open-browser-agent-dispatch") {
             throw new Error("Worker health payload does not report a ready dispatch backend.");
           }
-          if (!new RegExp("^access-control-allow-origin: " + expectedOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\          console.log("OAuth endpoint verified: GitHub accepted the authorization URL and the callback URL matches the deployed Worker. No credentials were printed.");
-          NODE
-") + "$", "im").test(headers)) {
+          if (!headers.includes("access-control-allow-origin: " + expectedOrigin.toLowerCase())) {
             throw new Error("Worker CORS origin does not match the GitHub Pages origin.");
           }
           console.log("Worker readiness and GitHub Pages CORS origin verified. No secrets were read or printed.");
