@@ -20,9 +20,12 @@ async function saveReport(report) {
 }
 
 let browser;
+let stage = "prepare-output";
 await mkdir(outputDir, { recursive: true });
 
 try {
+  stage = "parse-task";
+  console.log(`[cloud-browser] stage=${stage}`);
   let task;
   if (rawTask.trim()) {
     task = parseTaskJson(rawTask);
@@ -36,7 +39,11 @@ try {
     };
   }
 
+  stage = "validate-target";
+  console.log(`[cloud-browser] stage=${stage} url=${task.startUrl}`);
   await assertPublicHttpUrl(task.startUrl);
+  stage = "launch-chromium";
+  console.log(`[cloud-browser] stage=${stage}`);
   browser = await chromium.launch({ headless: true });
   // Use one context-level policy so popups share the same request guard.
   // Service workers are disabled because they can otherwise bypass normal routing.
@@ -58,7 +65,10 @@ try {
     }
   });
 
+  stage = "navigate";
+  console.log(`[cloud-browser] stage=${stage}`);
   const firstResponse = await page.goto(task.startUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+  console.log(`[cloud-browser] navigation-status=${firstResponse?.status() ?? "no-response"} final-url=${page.url()}`);
   const results = [];
   for (let index = 0; index < task.steps.length; index++) {
     const step = task.steps[index];
@@ -125,11 +135,19 @@ try {
     screenshot: "browser.png",
     timestamp: new Date().toISOString()
   };
+  stage = "save-report";
   await saveReport(report);
   if (!success) process.exitCode = 1;
 } catch (error) {
-  const report = { status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
-  await saveReport(report);
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  console.error(`[cloud-browser] failed-stage=${stage} error=${message}`);
+  const report = { status: "failed", stage, error: message, timestamp: new Date().toISOString() };
+  try {
+    await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
+    await writeFile(`${outputDir}/summary.md`, `# Cloud Browser Agent\n\n- Status: failed\n- Stage: ${stage}\n- Error: ${message}\n`);
+  } catch (reportError) {
+    console.error(`[cloud-browser] report-write-failed=${reportError instanceof Error ? reportError.message : String(reportError)}`);
+  }
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
