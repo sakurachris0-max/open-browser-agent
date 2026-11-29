@@ -110,14 +110,15 @@ test("Worker refuses dispatch without an authenticated GitHub session", async ()
   assert.match((await response.json()).error, /Sign in with GitHub/);
 });
 
-test("GitHub OAuth login redirects with a signed, expiring state and exact callback", async () => {
+test("GitHub OAuth login uses the registered callback, pins the owner account and signs expiring state", async () => {
   const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/login"), env);
   assert.equal(response.status, 302);
   const location = new URL(response.headers.get("Location"));
   assert.equal(location.origin, "https://github.com");
   assert.equal(location.pathname, "/login/oauth/authorize");
   assert.equal(location.searchParams.get("client_id"), env.GITHUB_APP_CLIENT_ID);
-  assert.equal(location.searchParams.get("redirect_uri"), "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
+  assert.equal(location.searchParams.get("login"), "sakurachris0-max");
+  assert.equal(location.searchParams.has("redirect_uri"), false);
   assert.equal(location.searchParams.get("allow_signup"), "false");
   const state = location.searchParams.get("state");
   assert.ok(state?.includes("."));
@@ -145,7 +146,7 @@ test("GitHub OAuth callback exchanges code, verifies owner and returns a short-l
       assert.equal(body.client_id, env.GITHUB_APP_CLIENT_ID);
       assert.equal(body.client_secret, env.GITHUB_APP_CLIENT_SECRET);
       assert.equal(body.code, "test-code");
-      assert.equal(body.redirect_uri, "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
+      assert.equal(Object.hasOwn(body, "redirect_uri"), false);
       return new Response(JSON.stringify({ access_token: "ghu_test_token" }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url === "https://api.github.com/user") {
