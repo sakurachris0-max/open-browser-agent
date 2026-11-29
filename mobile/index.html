@@ -15,7 +15,7 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 <body><main>
 <header class="top"><div class="logo">⌘</div><div><div class="eyebrow">Open Browser Agent</div><div class="muted">Mobile Control Center</div></div></header>
 <h1>Browser-Aufträge vom Handy starten</h1>
-<p class="sub">Erstelle einen lesenden Prüfauftrag, kopiere den JSON-Plan und öffne anschließend den GitHub-Workflow.</p>
+<p class="sub">Erstelle einen lesenden Prüfauftrag und starte ihn direkt über die sichere GitHub-Verbindung – oder nutze den manuellen Workflow.</p>
 <section class="card status"><span class="dot"></span><div><strong>Cloud-Modus · ohne Laptop</strong><div class="muted">Der Auftrag läuft auf einem GitHub-Runner. Kein Goose, Ollama oder lokaler Browser erforderlich.</div></div></section>
 <section class="card">
 <h2>1 · Auftrag konfigurieren</h2>
@@ -79,17 +79,26 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 const $=id=>document.getElementById(id);let current="";
 const DISPATCH_API_BASE="https://open-browser-agent-dispatch.sakurachris0-max.workers.dev";
 let dispatchSession="";
+let dispatchBackendReady=false;
 const fragment=new URLSearchParams(location.hash.slice(1));
 const returnedSession=fragment.get("session");
 if(returnedSession){dispatchSession=returnedSession;history.replaceState(null,"",location.pathname+location.search);}
 function renderDispatchAuth(){
- const configured=DISPATCH_API_BASE.startsWith("https://")&&!DISPATCH_API_BASE.includes("YOUR-WORKER");
- $("authStatus").textContent=!configured?"Dispatch-Backend noch nicht bereitgestellt. Nach dem Worker-Deployment wird hier die GitHub-Verbindung aktiviert.":dispatchSession?"GitHub-Verbindung aktiv · Sitzung läuft höchstens 10 Minuten.":"Noch nicht mit GitHub verbunden.";
+ const configured=dispatchBackendReady;
+ $("authStatus").textContent=!configured?"Dispatch-Backend nicht erreichbar oder noch nicht eingerichtet. Der manuelle GitHub-Start bleibt verfügbar.":dispatchSession?"GitHub-Verbindung aktiv · Sitzung läuft höchstens 10 Minuten.":"Noch nicht mit GitHub verbunden.";
  $("connectGithub").disabled=!configured||Boolean(dispatchSession);
  $("dispatchTask").disabled=!configured||!dispatchSession;
  $("disconnectGithub").hidden=!dispatchSession;
 }
-$("connectGithub").addEventListener("click",()=>{if(!DISPATCH_API_BASE.startsWith("https://"))return;location.href=DISPATCH_API_BASE+"/auth/login"});
+async function checkDispatchBackend(){
+ try{
+  const response=await fetch(DISPATCH_API_BASE+"/api/health",{headers:{Accept:"application/json"},cache:"no-store"});
+  const data=await response.json();
+  dispatchBackendReady=response.ok&&data.ok===true&&data.ready===true&&data.service==="open-browser-agent-dispatch";
+ }catch{dispatchBackendReady=false}
+ renderDispatchAuth();
+}
+$("connectGithub").addEventListener("click",()=>{if(!dispatchBackendReady)return;location.href=DISPATCH_API_BASE+"/auth/login"});
 $("disconnectGithub").addEventListener("click",()=>{dispatchSession="";$("dispatchStatus").textContent="Sitzung auf diesem Gerät beendet. Für den nächsten Auftrag erneut anmelden.";$("dispatchStatus").className="dispatch-status";renderDispatchAuth()});
 $("dispatchTask").addEventListener("click",async()=>{
  if(!dispatchSession){$("dispatchStatus").textContent="Bitte zuerst mit GitHub verbinden.";$("dispatchStatus").className="dispatch-status bad";return}
@@ -98,7 +107,9 @@ $("dispatchTask").addEventListener("click",async()=>{
  try{
   const response=await fetch(DISPATCH_API_BASE+"/api/dispatch",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+dispatchSession},body:JSON.stringify({task_json:current})});
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  if(!response.ok){if(response.status===401){dispatchSession="";renderDispatchAuth()}throw new Error(data.error||("HTTP "+response.status))}
+  const runsUrl=new URL(data.runsUrl);
+  if(runsUrl.hostname!=="github.com"||!runsUrl.pathname.startsWith("/sakurachris0-max/open-browser-agent/actions"))throw new Error("GitHub hat eine unerwartete Ergebnisadresse zurückgegeben.");
   $("dispatchStatus").textContent="GitHub hat den Auftrag angenommen. Öffne die Actions-Laufübersicht, um den Start zu verfolgen.";
   $("dispatchStatus").className="dispatch-status good";
   const link=document.createElement("a");link.href=data.runsUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="GitHub-Ausführungen öffnen";link.style.display="block";link.style.marginTop="8px";$("dispatchStatus").append(document.createElement("br"),link);
@@ -108,6 +119,7 @@ $("dispatchTask").addEventListener("click",async()=>{
  }finally{button.textContent="Cloud-Auftrag starten";renderDispatchAuth()}
 });
 renderDispatchAuth();
+checkDispatchBackend();
 $("task").addEventListener("change",()=>{$("selectorWrap").hidden=!["text","links"].includes($("task").value)});
 function build(){
  current="";$("copy").disabled=true;
