@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { encryptSession, decryptSession, validateTaskJson, verifyOAuthState } from "../src/index.js";
+import worker, { encryptSession, decryptSession, validateTaskJson, verifyOAuthState, buildDashboardRedirectUrl } from "../src/index.js";
 
 const goodTask = JSON.stringify({
   startUrl: "https://example.com",
@@ -183,3 +183,21 @@ test("GitHub OAuth login refuses to start without App credentials", async () => 
   assert.match(await response.text(), /credentials or session security configuration are not configured/i);
 });
 
+
+
+test("dashboard redirect accepts only the exact trusted GitHub Pages URL", () => {
+  const session = "opaque-session-token";
+  const redirect = new URL(buildDashboardRedirectUrl(undefined, session));
+  assert.equal(redirect.origin, "https://sakurachris0-max.github.io");
+  assert.equal(redirect.pathname, "/open-browser-agent/");
+  assert.equal(new URLSearchParams(redirect.hash.slice(1)).get("session"), session);
+  for (const unsafe of [
+    "https://attacker.example/open-browser-agent/",
+    "https://sakurachris0-max.github.io.attacker.example/open-browser-agent/",
+    "https://sakurachris0-max.github.io/other/",
+    "https://sakurachris0-max.github.io/open-browser-agent/?next=https://attacker.example/",
+    "https://user@sakurachris0-max.github.io/open-browser-agent/"
+  ]) {
+    assert.throws(() => buildDashboardRedirectUrl(unsafe, session), /exact trusted GitHub Pages dashboard URL/);
+  }
+});
