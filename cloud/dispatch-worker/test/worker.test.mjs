@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { encryptSession, decryptSession, validateTaskJson } from "../src/index.js";
+import worker, { encryptSession, decryptSession, validateTaskJson, verifyOAuthState } from "../src/index.js";
 
 const goodTask = JSON.stringify({
   startUrl: "https://example.com",
@@ -110,7 +110,7 @@ test("Worker refuses dispatch without an authenticated GitHub session", async ()
   assert.match((await response.json()).error, /Sign in with GitHub/);
 });
 
-test("GitHub OAuth login redirects with the configured callback and a matching secure state cookie", async () => {
+test("GitHub OAuth login redirects with a signed, expiring state and exact callback", async () => {
   const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/login"), env);
   assert.equal(response.status, 302);
   const location = new URL(response.headers.get("Location"));
@@ -120,35 +120,59 @@ test("GitHub OAuth login redirects with the configured callback and a matching s
   assert.equal(location.searchParams.get("redirect_uri"), "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
   assert.equal(location.searchParams.get("allow_signup"), "false");
   const state = location.searchParams.get("state");
-  assert.match(state, /^[A-Za-z0-9_-]{32}$/);
-  const cookie = response.headers.get("Set-Cookie");
-  assert.ok(cookie);
-  assert.match(cookie, /^oba_oauth_state=/);
-  assert.match(cookie, /HttpOnly/);
-  assert.match(cookie, /Secure/);
-  assert.match(cookie, /SameSite=Lax/);
-  assert.match(cookie, /Path=\/auth\/callback/);
-  assert.match(cookie, /Max-Age=600/);
-  assert.equal(cookie.split(";")[0].slice("oba_oauth_state=".length), state);
+  assert.ok(state?.includes("."));
+  assert.equal(await verifyOAuthState(state, env.SESSION_SECRET), true);
+  assert.equal(await verifyOAuthState(state, "a-different-session-secret-that-is-long-enough"), false);
+  assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
-test("GitHub OAuth callback rejects missing or mismatched state and clears the state cookie", async () => {
-  const missing = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=fake-code"), env);
-  assert.equal(missing.status, 400);
-  assert.match(await missing.text(), /state check failed/i);
-  assert.match(missing.headers.get("Set-Cookie") || "", /Max-Age=0/);
+test("GitHub OAuth callback rejects invalid or expired state before contacting GitHub", async () => {
+  const invalid = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=fake-code&state=invalid.signature"), env);
+  assert.equal(invalid.status, 400);
+  assert.match(await invalid.text(), /state check failed or expired/i);
+});
 
-  const mismatch = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=fake-code&state=one", {
-    headers: { Cookie: "oba_oauth_state=two" }
-  }), env);
-  assert.equal(mismatch.status, 400);
-  assert.match(await mismatch.text(), /state check failed/i);
-  assert.match(mismatch.headers.get("Set-Cookie") || "", /Max-Age=0/);
+test("GitHub OAuth callback exchanges code, verifies owner and returns a short-lived dashboard session", async () => {
+  const login = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/login"), env);
+  const state = new URL(login.headers.get("Location")).searchParams.get("state");
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === "https://github.com/login/oauth/access_token") {
+      const body = JSON.parse(init.body);
+      assert.equal(body.client_id, env.GITHUB_APP_CLIENT_ID);
+      assert.equal(body.client_secret, env.GITHUB_APP_CLIENT_SECRET);
+      assert.equal(body.code, "test-code");
+      assert.equal(body.redirect_uri, "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback");
+      return new Response(JSON.stringify({ access_token: "ghu_test_token" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url === "https://api.github.com/user") {
+      assert.equal(new Headers(init.headers).get("Authorization"), "Bearer ghu_test_token");
+      return new Response(JSON.stringify({ login: "sakurachris0-max" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("Unexpected external request in OAuth test: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback?code=test-code&state=" + encodeURIComponent(state)), env);
+    assert.equal(response.status, 302);
+    const destination = new URL(response.headers.get("Location"));
+    assert.equal(destination.origin + destination.pathname, "https://sakurachris0-max.github.io/open-browser-agent/");
+    const sessionToken = new URLSearchParams(destination.hash.slice(1)).get("session");
+    assert.ok(sessionToken);
+    const session = await decryptSession(sessionToken, env.SESSION_SECRET);
+    assert.equal(session.login, "sakurachris0-max");
+    assert.equal(session.accessToken, "ghu_test_token");
+    assert.equal(requests.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("GitHub OAuth login refuses to start without App credentials", async () => {
   const response = await worker.fetch(new Request("https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/login"), unconfiguredEnv);
   assert.equal(response.status, 503);
-  assert.match(await response.text(), /credentials are not configured/i);
+  assert.match(await response.text(), /credentials or session security configuration are not configured/i);
 });
 
