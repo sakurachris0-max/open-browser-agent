@@ -2,6 +2,7 @@ const OWNER = "sakurachris0-max";
 const REPO = "open-browser-agent";
 const WORKFLOW = "cloud-browser-agent.yml";
 const DEFAULT_ORIGIN = "https://sakurachris0-max.github.io";
+const DEFAULT_FRONTEND_URL = "https://sakurachris0-max.github.io/open-browser-agent/";
 const CALLBACK_URL = "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback";
 const STATE_COOKIE = "oba_oauth_state";
 const API_VERSION = "2022-11-28";
@@ -123,6 +124,17 @@ export function validateTaskJson(raw) {
   }
   return task;
 }
+export function buildDashboardRedirectUrl(configuredUrl, session) {
+  const destination = new URL(configuredUrl || DEFAULT_FRONTEND_URL);
+  if (destination.origin !== DEFAULT_ORIGIN ||
+      destination.pathname !== "/open-browser-agent/" ||
+      destination.username || destination.password ||
+      destination.search || destination.hash) {
+    throw new Error("FRONTEND_URL must be the exact trusted GitHub Pages dashboard URL.");
+  }
+  destination.hash = new URLSearchParams({ session }).toString();
+  return destination.toString();
+}
 function allowedOrigin(env) { return env.ALLOWED_ORIGIN || DEFAULT_ORIGIN; }
 function githubHeaders(token) {
   return { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": API_VERSION, "Content-Type": "application/json" };
@@ -190,9 +202,8 @@ async function callback(request, env) {
     await githubUser(tokenData.access_token);
     const now = Math.floor(Date.now() / 1000);
     const session = await encryptSession({ accessToken: tokenData.access_token, login: OWNER, exp: now + SESSION_TTL_SECONDS }, env.SESSION_SECRET);
-    const destination = new URL(env.FRONTEND_URL || "https://sakurachris0-max.github.io/open-browser-agent/");
-    destination.hash = new URLSearchParams({ session }).toString();
-    return new Response(null, { status: 302, headers: { "Location": destination.toString(), "Cache-Control": "no-store", "Set-Cookie": clearCookie, "Referrer-Policy": "no-referrer" } });
+    const destination = buildDashboardRedirectUrl(env.FRONTEND_URL, session);
+    return new Response(null, { status: 302, headers: { "Location": destination, "Cache-Control": "no-store", "Set-Cookie": clearCookie, "Referrer-Policy": "no-referrer" } });
   } catch (error) {
     return new Response(error instanceof Error ? error.message : "GitHub account verification failed.", {
       status: 403,
