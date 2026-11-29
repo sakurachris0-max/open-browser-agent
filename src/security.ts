@@ -77,6 +77,10 @@ export async function assertPublicTargetUrl(
   const url = validateTargetUrl(raw);
   const rawHost = url.hostname.toLowerCase();
   const host = rawHost.startsWith("[") && rawHost.endsWith("]") ? rawHost.slice(1, -1) : rawHost;
+  // The MCP integration suite uses a loopback HTTP fixture; this opt-in is
+  // accepted only in an explicitly marked Node test process.
+  if (process.env.NODE_ENV === "test" && process.env.OBA_TEST_ALLOW_LOOPBACK === "true" &&
+      (host === "127.0.0.1" || host === "::1" || host === "localhost")) return url;
   if (!host || host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal")) {
     throw new Error("Local and internal hostnames are blocked.");
