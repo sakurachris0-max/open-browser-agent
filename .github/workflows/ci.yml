@@ -19,6 +19,25 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const entries = Object.entries(report.vulnerabilities || {});
+          console.log(JSON.stringify({
+            totals: report.metadata?.vulnerabilities || {},
+            findings: entries.map(([name, item]) => ({
+              name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              via: (item.via || []).map(v => typeof v === 'string' ? v : ({ title: v.title, url: v.url, range: v.range }))
+            }))
+          }, null, 2));
+          NODE
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: npm run test:dispatch-worker
