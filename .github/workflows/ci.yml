@@ -2,7 +2,7 @@ name: CI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/mobile-dispatch-healthcheck]
   pull_request:
     branches: [main]
 
