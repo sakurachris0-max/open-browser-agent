@@ -205,7 +205,15 @@ export default {
     }
     if (url.pathname === "/auth/login" && request.method === "GET") return login(request, env);
     if (url.pathname === "/auth/callback" && request.method === "GET") return callback(request, env);
-    if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "open-browser-agent-dispatch" }, 200, expectedOrigin);
+    if (url.pathname === "/api/health" && request.method === "GET") {
+      const ready = Boolean(
+        env.GITHUB_APP_CLIENT_ID &&
+        env.GITHUB_APP_CLIENT_SECRET &&
+        typeof env.SESSION_SECRET === "string" &&
+        env.SESSION_SECRET.length >= 32
+      );
+      return json({ ok: ready, ready, service: "open-browser-agent-dispatch" }, ready ? 200 : 503, expectedOrigin);
+    }
     if (url.pathname === "/api/dispatch" && request.method === "POST") {
       if (origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
       if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) return json({ error: "Content-Type must be application/json." }, 415, expectedOrigin);
