@@ -47,7 +47,10 @@ jobs:
           if (u.searchParams.get("redirect_uri") !== worker + "/auth/callback") throw new Error("OAuth redirect_uri does not match the registered Worker callback URL.");
           const response = await fetch(u, { redirect: "follow" });
           const page = await response.text();
-          const pageTitle = page.match(/<title[^>]*>(.*?)<\\/title>/is)?.[1]?.replace(/\\s+/g, " ").trim() ?? "(no title)";
+          const titleStart = page.toLowerCase().indexOf("<title");
+          const titleContentStart = titleStart >= 0 ? page.indexOf(">", titleStart) + 1 : -1;
+          const titleEnd = titleContentStart > 0 ? page.toLowerCase().indexOf("</title>", titleContentStart) : -1;
+          const pageTitle = titleEnd >= 0 ? page.slice(titleContentStart, titleEnd).replace(/\s+/g, " ").trim() : "(no title)";
           console.log("OAuth diagnostic: HTTP " + response.status + "; final URL " + response.url + "; title " + pageTitle);
           if (!response.ok || /didn.t find anything here|page not found|404 - not found/i.test(page)) {
             throw new Error("GitHub returned a not-found page for the configured OAuth authorization URL. Verify that the Client ID belongs to this GitHub App and that the app's OAuth settings are enabled.");
