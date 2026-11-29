@@ -78,7 +78,7 @@ In **mobile/index.html**, set **DISPATCH_API_BASE** to the exact deployed Worker
 - Never put a Personal Access Token, OAuth Client Secret, App private key, or Worker secret in GitHub Pages HTML/JavaScript.
 - The encrypted session expires after 10 minutes and is held in JavaScript memory only. Reloading the page requires signing in again.
 - The Worker verifies the GitHub account on every dispatch and rejects other accounts.
-- The OAuth state is held in a short-lived HttpOnly, Secure, SameSite=Lax cookie.
+- The OAuth state is signed and bound to a short-lived HttpOnly, Secure, SameSite=Lax cookie. The authorization and token exchange both use the exact registered Worker callback URL.
 - Dispatch requests require the exact configured Origin and an Authorization header; the Worker only accepts the fixed repository/workflow/ref.
 - The Worker has no arbitrary proxy endpoint and does not expose OAuth tokens to the browser as plaintext.
 - GitHub App user tokens can be revoked by uninstalling the App or revoking the authorization.
