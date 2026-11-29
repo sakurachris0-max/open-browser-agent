@@ -113,3 +113,22 @@ jobs:
           if (!response.ok) throw new Error("GitHub OAuth authorization endpoint returned HTTP " + response.status + ". The configured Client ID may be invalid or belong to a different GitHub App.");
           console.log("OAuth endpoint verified: GitHub accepted the authorization URL and the callback URL matches the deployed Worker. Client ID and secrets were not printed.");
           NODE
+          health_headers="$(mktemp)"
+          health_body="$(mktemp)"
+          health_status="$(curl --silent --show-error --output "$health_body" --dump-header "$health_headers" --write-out '%{http_code}' --header "Origin: https://sakurachris0-max.github.io" "$WORKER_URL/api/health")"
+          if [ "$health_status" != "200" ]; then
+            echo "::error::Worker /api/health returned HTTP $health_status instead of 200."
+            exit 1
+          fi
+          jq -e '.ok == true and .ready == true and .service == "open-browser-agent-dispatch"' "$health_body" >/dev/null
+          cors_origin="$(awk 'BEGIN{IGNORECASE=1} /^Access-Control-Allow-Origin:/{sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit}' "$health_headers")"
+          test "$cors_origin" = "https://sakurachris0-max.github.io" || { echo "::error::Worker health endpoint did not return the exact GitHub Pages CORS origin."; exit 1; }
+
+          preflight_headers="$(mktemp)"
+          preflight_status="$(curl --silent --show-error --output /dev/null --dump-header "$preflight_headers" --write-out '%{http_code}' --request OPTIONS --header "Origin: https://sakurachris0-max.github.io" --header "Access-Control-Request-Method: POST" --header "Access-Control-Request-Headers: authorization,content-type" "$WORKER_URL/api/dispatch")"
+          preflight_origin="$(awk 'BEGIN{IGNORECASE=1} /^Access-Control-Allow-Origin:/{sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit}' "$preflight_headers")"
+          if [ "$preflight_status" != "204" ] || [ "$preflight_origin" != "https://sakurachris0-max.github.io" ]; then
+            echo "::error::Worker dispatch CORS preflight failed (HTTP $preflight_status)."
+            exit 1
+          fi
+          echo "Mobile backend verified: health is ready, GitHub Pages CORS is exact, and dispatch preflight succeeds. No secrets were printed."
