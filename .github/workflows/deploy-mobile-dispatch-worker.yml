@@ -2,6 +2,11 @@ name: Deploy Mobile Dispatch Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/dispatch-worker/**"
+      - ".github/workflows/deploy-mobile-dispatch-worker.yml"
 
 permissions:
   contents: read
@@ -23,6 +28,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Test OAuth and dispatch Worker before deployment
+        run: node --test cloud/dispatch-worker/test/*.test.mjs
 
       - name: Check deployment credentials before changing Worker
         id: credentials
