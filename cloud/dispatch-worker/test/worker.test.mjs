@@ -52,15 +52,29 @@ test("rejects expired and non-owner sessions", async () => {
 });
 
 const origin = "https://sakurachris0-max.github.io";
-const env = { ALLOWED_ORIGIN: origin };
+const env = {
+  ALLOWED_ORIGIN: origin,
+  GITHUB_APP_CLIENT_ID: "test-client-id",
+  GITHUB_APP_CLIENT_SECRET: "test-client-secret",
+  SESSION_SECRET: "a-long-random-session-secret-for-tests"
+};
+const unconfiguredEnv = { ALLOWED_ORIGIN: origin };
 
 test("Worker health endpoint exposes only non-sensitive service status", async () => {
   const response = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/health", { headers: { Origin: origin } }), env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
-  assert.deepEqual(await response.json(), { ok: true, service: "open-browser-agent-dispatch" });
+  assert.deepEqual(await response.json(), { ok: true, ready: true, service: "open-browser-agent-dispatch" });
   const direct = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/health"), env);
   assert.equal(direct.status, 200);
+});
+
+test("Worker health endpoint reports bootstrap mode until all dispatch secrets exist", async () => {
+  const response = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/health", {
+    headers: { Origin: origin }
+  }), unconfiguredEnv);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, ready: false, service: "open-browser-agent-dispatch" });
 });
 
 test("Worker rejects browser origins other than the GitHub Pages site", async () => {
