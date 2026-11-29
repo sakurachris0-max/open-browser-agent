@@ -44,7 +44,8 @@ jobs:
           const u = new URL(raw);
           if (u.origin !== "https://github.com" || u.pathname !== "/login/oauth/authorize") throw new Error("Worker did not redirect to GitHub's OAuth authorization endpoint.");
           if (u.searchParams.get("client_id") !== expectedClientId) throw new Error("Worker OAuth client_id does not match the configured Open Browser Agent GitHub App Client ID.");
-          if (u.searchParams.get("redirect_uri") !== worker + "/auth/callback") throw new Error("OAuth redirect_uri does not match the registered Worker callback URL.");
+          if (u.searchParams.has("redirect_uri")) throw new Error("OAuth flow must use the GitHub App's registered callback URL without an override.");
+          if (u.searchParams.get("login") !== "sakurachris0-max") throw new Error("OAuth flow must pin the authorized owner account.");
           const response = await fetch(u, { redirect: "follow" });
           const page = await response.text();
           const titleStart = page.toLowerCase().indexOf("<title");
