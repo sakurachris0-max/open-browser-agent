@@ -49,3 +49,40 @@ jobs:
           if (!response.ok) throw new Error("GitHub OAuth authorization endpoint returned HTTP " + response.status + ". The configured Client ID may be invalid or belong to a different GitHub App.");
           console.log("OAuth endpoint verified: GitHub accepted the authorization URL and the callback URL matches the deployed Worker. No credentials were printed.");
           NODE
+
+      - name: Verify live Pages dashboard and Worker readiness
+        if: github.event_name == 'push'
+        env:
+          PAGES_URL: https://sakurachris0-max.github.io/open-browser-agent/
+          WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev
+          ALLOWED_ORIGIN: https://sakurachris0-max.github.io
+        run: |
+          set -euo pipefail
+          page="$(mktemp)"
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --retry-all-errors "$PAGES_URL" --output "$page"
+          grep -q "Browser-Aufträge vom Handy starten" "$page"
+          grep -q "$WORKER_URL" "$page"
+          echo "GitHub Pages dashboard returned HTTP 200 and contains the expected dashboard and Worker configuration."
+
+          health="$(mktemp)"
+          headers="$(mktemp)"
+          status="$(curl --silent --show-error --output "$health" --dump-header "$headers" --write-out '%{http_code}' --header "Origin: $ALLOWED_ORIGIN" "$WORKER_URL/api/health")"
+          if [ "$status" != "200" ]; then
+            echo "::error::Worker health endpoint returned HTTP $status instead of 200."
+            exit 1
+          fi
+          node --input-type=module - "$health" "$headers" "$ALLOWED_ORIGIN" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const [bodyPath, headersPath, expectedOrigin] = process.argv.slice(2);
+          const body = JSON.parse(readFileSync(bodyPath, "utf8"));
+          const headers = readFileSync(headersPath, "utf8");
+          if (body.ok !== true || body.ready !== true || body.service !== "open-browser-agent-dispatch") {
+            throw new Error("Worker health payload does not report a ready dispatch backend.");
+          }
+          if (!new RegExp("^access-control-allow-origin: " + expectedOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\          console.log("OAuth endpoint verified: GitHub accepted the authorization URL and the callback URL matches the deployed Worker. No credentials were printed.");
+          NODE
+") + "$", "im").test(headers)) {
+            throw new Error("Worker CORS origin does not match the GitHub Pages origin.");
+          }
+          console.log("Worker readiness and GitHub Pages CORS origin verified. No secrets were read or printed.");
+          NODE
