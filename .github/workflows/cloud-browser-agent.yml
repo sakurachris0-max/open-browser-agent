@@ -44,6 +44,30 @@ jobs:
       - name: Prepare output directory
         run: mkdir -p artifacts
 
+      - name: Block private and special-use network destinations
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Preserve DNS to the runner's configured resolver, then deny local,
+          # private, link-local, shared, documentation and reserved destinations.
+          mapfile -t DNS_SERVERS < <(awk '/^nameserver[[:space:]]+/{print $2}' /etc/resolv.conf)
+          for dns in "${DNS_SERVERS[@]}"; do
+            if [[ "$dns" == *:* ]]; then
+              sudo ip6tables -I OUTPUT 1 -d "$dns" -p udp --dport 53 -j ACCEPT
+              sudo ip6tables -I OUTPUT 2 -d "$dns" -p tcp --dport 53 -j ACCEPT
+            else
+              sudo iptables -I OUTPUT 1 -d "$dns" -p udp --dport 53 -j ACCEPT
+              sudo iptables -I OUTPUT 2 -d "$dns" -p tcp --dport 53 -j ACCEPT
+            fi
+          done
+          for cidr in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4; do
+            sudo iptables -I OUTPUT -d "$cidr" -j REJECT
+          done
+          for cidr in ::/128 ::1/128 ::ffff:0:0/96 64:ff9b::/96 100::/64 2001::/32 2001:db8::/32 2002::/16 fc00::/7 fe80::/10 ff00::/8; do
+            sudo ip6tables -I OUTPUT -d "$cidr" -j REJECT
+          done
+          echo "Runner egress policy installed: private, loopback, link-local and special-use destinations are blocked."
+
       - name: Execute validated browser task
         env:
           TARGET_URL: ${{ inputs.target_url }}
