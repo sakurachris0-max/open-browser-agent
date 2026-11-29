@@ -21,15 +21,6 @@ function json(data, status = 200, origin = DEFAULT_ORIGIN) {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders(origin) }
   });
 }
-function getCookie(request, name) {
-  const header = request.headers.get("Cookie") || "";
-  for (const part of header.split(";")) {
-    const [key, ...value] = part.trim().split("=");
-    if (key === name) return value.join("=");
-  }
-  return "";
-}
-function cookie(name, value, attributes) { return name + "=" + value + "; " + attributes; }
 function base64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -39,6 +30,35 @@ function fromBase64url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+async function oauthStateKey(secret) {
+  if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+export async function createOAuthState(secret) {
+  const payload = base64url(new TextEncoder().encode(JSON.stringify({
+    v: 1,
+    iat: Math.floor(Date.now() / 1000),
+    nonce: base64url(crypto.getRandomValues(new Uint8Array(24)))
+  })));
+  const key = await oauthStateKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return payload + "." + base64url(new Uint8Array(signature));
+}
+export async function verifyOAuthState(state, secret) {
+  try {
+    const [payload, signature, extra] = String(state || "").split(".");
+    if (!payload || !signature || extra) return false;
+    const key = await oauthStateKey(secret);
+    const valid = await crypto.subtle.verify("HMAC", key, fromBase64url(signature), new TextEncoder().encode(payload));
+    if (!valid) return false;
+    const data = JSON.parse(new TextDecoder().decode(fromBase64url(payload)));
+    const now = Math.floor(Date.now() / 1000);
+    return data?.v === 1 && Number.isInteger(data.iat) && data.iat <= now + 60 &&
+      data.iat >= now - SESSION_TTL_SECONDS && typeof data.nonce === "string" && data.nonce.length >= 32;
+  } catch {
+    return false;
+  }
 }
 async function sessionKey(secret) {
   if (!secret || secret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
@@ -113,8 +133,10 @@ async function githubUser(token) {
   return user;
 }
 async function login(request, env) {
-  if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET) return new Response("GitHub App credentials are not configured.", { status: 503 });
-  const state = base64url(crypto.getRandomValues(new Uint8Array(24)));
+  if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
+    return new Response("GitHub App credentials or session security configuration are not configured.", { status: 503 });
+  }
+  const state = await createOAuthState(env.SESSION_SECRET);
   const callback = new URL("/auth/callback", request.url).toString();
   const authorize = new URL("https://github.com/login/oauth/authorize");
   authorize.searchParams.set("client_id", env.GITHUB_APP_CLIENT_ID);
@@ -123,21 +145,17 @@ async function login(request, env) {
   authorize.searchParams.set("allow_signup", "false");
   return new Response(null, {
     status: 302,
-    headers: {
-      "Location": authorize.toString(),
-      "Cache-Control": "no-store",
-      "Set-Cookie": cookie("oba_oauth_state", state, "HttpOnly; Secure; SameSite=Lax; Path=/auth/callback; Max-Age=600")
-    }
+    headers: { "Location": authorize.toString(), "Cache-Control": "no-store" }
   });
 }
 async function callback(request, env) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state") || "";
-  const savedState = getCookie(request, "oba_oauth_state");
-  const clearState = cookie("oba_oauth_state", "", "HttpOnly; Secure; SameSite=Lax; Path=/auth/callback; Max-Age=0");
-  if (!state || !savedState || state !== savedState) return new Response("OAuth state check failed. Please start login again.", { status: 400, headers: { "Set-Cookie": clearState } });
+  if (!(await verifyOAuthState(state, env.SESSION_SECRET))) {
+    return new Response("OAuth state check failed or expired. Please start login again.", { status: 400 });
+  }
   const code = url.searchParams.get("code");
-  if (!code) return new Response("GitHub authorization was cancelled or did not return a code.", { status: 400, headers: { "Set-Cookie": clearState } });
+  if (!code) return new Response("GitHub authorization was cancelled or did not return a code.", { status: 400 });
   const callbackUrl = new URL("/auth/callback", request.url).toString();
   const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
@@ -145,16 +163,16 @@ async function callback(request, env) {
     body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code, redirect_uri: callbackUrl })
   });
   const tokenData = await tokenResponse.json();
-  if (!tokenResponse.ok || !tokenData.access_token) return new Response("GitHub authorization failed. Check the GitHub App configuration.", { status: 502, headers: { "Set-Cookie": clearState } });
+  if (!tokenResponse.ok || !tokenData.access_token) return new Response("GitHub authorization failed. Check the GitHub App configuration.", { status: 502 });
   try {
     await githubUser(tokenData.access_token);
     const now = Math.floor(Date.now() / 1000);
     const session = await encryptSession({ accessToken: tokenData.access_token, login: OWNER, exp: now + SESSION_TTL_SECONDS }, env.SESSION_SECRET);
     const destination = new URL(env.FRONTEND_URL || "https://sakurachris0-max.github.io/open-browser-agent/");
     destination.hash = new URLSearchParams({ session }).toString();
-    return new Response(null, { status: 302, headers: { "Location": destination.toString(), "Cache-Control": "no-store", "Set-Cookie": clearState } });
+    return new Response(null, { status: 302, headers: { "Location": destination.toString(), "Cache-Control": "no-store" } });
   } catch (error) {
-    return new Response(error instanceof Error ? error.message : "GitHub account verification failed.", { status: 403, headers: { "Set-Cookie": clearState } });
+    return new Response(error instanceof Error ? error.message : "GitHub account verification failed.", { status: 403 });
   }
 }
 async function dispatch(request, env, origin) {
