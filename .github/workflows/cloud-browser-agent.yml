@@ -13,6 +13,13 @@ on:
         required: false
         type: string
         default: ""
+  push:
+    branches: [security/hardening-review-2026-11]
+    paths:
+      - ".github/workflows/cloud-browser-agent.yml"
+      - "scripts/**"
+      - "src/**"
+      - "package.json"
 
 permissions:
   contents: read
@@ -70,8 +77,8 @@ jobs:
 
       - name: Execute validated browser task
         env:
-          TARGET_URL: ${{ inputs.target_url }}
-          TASK_JSON: ${{ inputs.task_json }}
+          TARGET_URL: ${{ inputs.target_url || 'https://example.com' }}
+          TASK_JSON: ${{ inputs.task_json || '' }}
           ARTIFACT_DIR: artifacts
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/cloud-browser-run.mjs
