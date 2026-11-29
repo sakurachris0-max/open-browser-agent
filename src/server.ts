@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
-import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
+import { assertInteractionEnabled, assertPublicTargetUrl, validateTargetUrl } from "./security.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -21,16 +21,23 @@ async function ensureBrowser(): Promise<Page> {
     headless: process.env.OBA_HEADLESS !== "false",
     viewport: { width: 1440, height: 900 }
   });
-  if (process.env.OBA_READ_ONLY === "true") {
-    await context.route("**/*", async (route) => {
-      const method = route.request().method();
-      if (method !== "GET" && method !== "HEAD") {
-        await route.abort("blockedbyclient");
-        return;
+  // Validate every navigation, redirect, popup and subresource before Chromium continues.
+  // This is defense in depth; network-level egress filtering is still needed for DNS TOCTOU.
+  await context.route("**/*", async (route) => {
+    try {
+      await assertPublicTargetUrl(route.request().url());
+      if (process.env.OBA_READ_ONLY === "true") {
+        const method = route.request().method();
+        if (method !== "GET" && method !== "HEAD") {
+          await route.abort("blockedbyclient");
+          return;
+        }
       }
       await route.continue();
-    });
-  }
+    } catch {
+      await route.abort("blockedbyclient");
+    }
+  });
   page = context.pages()[0] ?? await context.newPage();
   activeSession = randomUUID();
   return page;
@@ -52,7 +59,7 @@ server.registerTool("browser_navigate", {
   description: "Navigate the active browser tab to an HTTP or HTTPS URL.",
   inputSchema: { url: z.string().url() }
 }, async ({ url }) => {
-  const target = validateTargetUrl(url);
+  const target = await assertPublicTargetUrl(url);
   const p = await ensureBrowser();
   await p.goto(target.href, { waitUntil: "domcontentloaded", timeout: 45000 });
   return { content: [{ type: "text", text: JSON.stringify({ url: p.url(), title: await p.title() }) }] };
@@ -172,7 +179,7 @@ server.registerTool("browser_run_steps", {
     try {
       let result: unknown;
       if (step.action === "navigate") {
-        const target = validateTargetUrl(step.url);
+        const target = await assertPublicTargetUrl(step.url);
         const p = await ensureBrowser();
         await p.goto(target.href, { waitUntil: "domcontentloaded", timeout: 45000 });
         result = { url: p.url(), title: await p.title() };
