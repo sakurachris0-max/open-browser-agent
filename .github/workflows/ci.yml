@@ -27,14 +27,10 @@ jobs:
       - name: Verify live GitHub OAuth configuration
         if: github.event_name == 'push'
         env:
-          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+          APP_CLIENT_ID: Iv23liJRT2cMQT0GoUJT
           WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev
         run: |
           set -euo pipefail
-          if [ -z "$APP_CLIENT_ID" ]; then
-            echo "OAuth smoke test skipped: APP_CLIENT_ID repository secret is not configured."
-            exit 0
-          fi
           headers="$(mktemp)"
           status="$(curl --silent --show-error --output /dev/null --dump-header "$headers" --write-out '%{http_code}' "$WORKER_URL/auth/login")"
           if [ "$status" != "302" ]; then
