@@ -2,6 +2,8 @@ const OWNER = "sakurachris0-max";
 const REPO = "open-browser-agent";
 const WORKFLOW = "cloud-browser-agent.yml";
 const DEFAULT_ORIGIN = "https://sakurachris0-max.github.io";
+const CALLBACK_URL = "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/auth/callback";
+const STATE_COOKIE = "oba_oauth_state";
 const API_VERSION = "2022-11-28";
 const SESSION_TTL_SECONDS = 600;
 const MAX_TASK_BYTES = 9000;
@@ -125,6 +127,16 @@ function allowedOrigin(env) { return env.ALLOWED_ORIGIN || DEFAULT_ORIGIN; }
 function githubHeaders(token) {
   return { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "X-GitHub-Api-Version": API_VERSION, "Content-Type": "application/json" };
 }
+function readCookie(request, name) {
+  const prefix = name + "=";
+  return (request.headers.get("Cookie") || "").split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix))?.slice(prefix.length) || "";
+}
+function stateCookie(value, maxAge = SESSION_TTL_SECONDS) {
+  return STATE_COOKIE + "=" + value + "; HttpOnly; Secure; SameSite=Lax; Path=/auth/callback; Max-Age=" + maxAge;
+}
+function clearStateCookie() {
+  return stateCookie("", 0);
+}
 async function githubUser(token) {
   const response = await fetch("https://api.github.com/user", { headers: githubHeaders(token) });
   if (!response.ok) throw new Error("GitHub session could not be verified.");
@@ -139,38 +151,53 @@ async function login(request, env) {
   const state = await createOAuthState(env.SESSION_SECRET);
   const authorize = new URL("https://github.com/login/oauth/authorize");
   authorize.searchParams.set("client_id", env.GITHUB_APP_CLIENT_ID);
+  authorize.searchParams.set("redirect_uri", CALLBACK_URL);
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("login", OWNER);
   authorize.searchParams.set("allow_signup", "false");
   return new Response(null, {
     status: 302,
-    headers: { "Location": authorize.toString(), "Cache-Control": "no-store" }
+    headers: { "Location": authorize.toString(), "Cache-Control": "no-store", "Set-Cookie": stateCookie(state), "Referrer-Policy": "no-referrer" }
   });
 }
 async function callback(request, env) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state") || "";
-  if (!(await verifyOAuthState(state, env.SESSION_SECRET))) {
-    return new Response("OAuth state check failed or expired. Please start login again.", { status: 400 });
+  const cookieState = readCookie(request, STATE_COOKIE);
+  const clearCookie = clearStateCookie();
+  if (!cookieState || cookieState !== state || !(await verifyOAuthState(state, env.SESSION_SECRET))) {
+    return new Response("OAuth state check failed or expired. Please start login again.", {
+      status: 400,
+      headers: { "Set-Cookie": clearCookie, "Cache-Control": "no-store" }
+    });
   }
   const code = url.searchParams.get("code");
-  if (!code) return new Response("GitHub authorization was cancelled or did not return a code.", { status: 400 });
+  if (!code) return new Response("GitHub authorization was cancelled or did not return a code.", {
+    status: 400,
+    headers: { "Set-Cookie": clearCookie, "Cache-Control": "no-store" }
+  });
   const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { "Accept": "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code })
+    body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code, redirect_uri: CALLBACK_URL })
   });
   const tokenData = await tokenResponse.json();
-  if (!tokenResponse.ok || !tokenData.access_token) return new Response("GitHub authorization failed. Check the GitHub App configuration.", { status: 502 });
+  if (!tokenResponse.ok || !tokenData.access_token) return new Response("GitHub authorization failed. Check the GitHub App callback URL and credentials.", {
+    status: 502,
+    headers: { "Set-Cookie": clearCookie, "Cache-Control": "no-store" }
+  });
   try {
     await githubUser(tokenData.access_token);
     const now = Math.floor(Date.now() / 1000);
     const session = await encryptSession({ accessToken: tokenData.access_token, login: OWNER, exp: now + SESSION_TTL_SECONDS }, env.SESSION_SECRET);
     const destination = new URL(env.FRONTEND_URL || "https://sakurachris0-max.github.io/open-browser-agent/");
     destination.hash = new URLSearchParams({ session }).toString();
-    return new Response(null, { status: 302, headers: { "Location": destination.toString(), "Cache-Control": "no-store" } });
+    return new Response(null, { status: 302, headers: { "Location": destination.toString(), "Cache-Control": "no-store", "Set-Cookie": clearCookie, "Referrer-Policy": "no-referrer" } });
   } catch (error) {
-    return new Response(error instanceof Error ? error.message : "GitHub account verification failed.", { status: 403 });
+    return new Response(error instanceof Error ? error.message : "GitHub account verification failed.", {
+      status: 403,
+      headers: { "Set-Cookie": clearCookie, "Cache-Control": "no-store" }
+    });
   }
 }
 async function dispatch(request, env, origin) {
