@@ -7,9 +7,14 @@ import { chmod, lstat, mkdir, open } from "node:fs/promises";
  * cannot redirect the permission change to another path.
  */
 export async function ensurePrivateProfileDirectory(profileDir: string): Promise<void> {
-  await mkdir(profileDir, { recursive: true, mode: 0o700 });
-
-  const before = await lstat(profileDir);
+  let before;
+  try {
+    before = await lstat(profileDir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    await mkdir(profileDir, { recursive: true, mode: 0o700 });
+    before = await lstat(profileDir);
+  }
   if (before.isSymbolicLink() || !before.isDirectory()) {
     throw new Error("Browser profile path must be a real directory, not a symlink or file.");
   }
