@@ -23,6 +23,13 @@ test("blocks private, transition and special-use IPv6 ranges", () => {
   assert.equal(isPrivateIPv6("2606:4700:4700::1111"), false);
 });
 
+test("rejects non-standard public TCP ports", async () => {
+  await assert.rejects(assertPublicHttpUrl("https://example.com:8080/"), /standard HTTP/);
+  await assert.rejects(assertPublicHttpUrl("http://example.com:8443/"), /standard HTTP/);
+  assert.equal((await assertPublicHttpUrl("https://example.com:443/")).port, "");
+  assert.equal((await assertPublicHttpUrl("http://example.com:80/")).port, "");
+});
+
 test("rejects unsafe URL schemes, credentials and local targets", async () => {
   await assert.rejects(assertPublicHttpUrl("file:///etc/passwd"), /Only HTTP\(S\)/);
   await assert.rejects(assertPublicHttpUrl("https://user:pass@example.com"), /credentials/);
