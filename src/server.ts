@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { homedir } from "node:os";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
-import { assertInteractionEnabled, assertPublicTargetUrl, validateTargetUrl } from "./security.js";
+import { assertInteractionEnabled, assertPublicTargetUrl } from "./security.js";
+import { ensurePrivateProfileDirectory } from "./profile-security.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -16,7 +16,7 @@ let activeSession = randomUUID();
 
 async function ensureBrowser(): Promise<Page> {
   if (context && page && !page.isClosed()) return page;
-  await mkdir(profileDir, { recursive: true });
+  await ensurePrivateProfileDirectory(profileDir);
   context = await chromium.launchPersistentContext(profileDir, {
     headless: process.env.OBA_HEADLESS !== "false",
     viewport: { width: 1440, height: 900 },
@@ -68,7 +68,7 @@ server.registerTool("browser_open", {
   inputSchema: {}
 }, async () => {
   const p = await ensureBrowser();
-  return { content: [{ type: "text", text: JSON.stringify({ sessionId: activeSession, url: p.url(), title: await p.title(), profileDir }) }] };
+  return { content: [{ type: "text", text: JSON.stringify({ sessionId: activeSession, url: p.url(), title: await p.title() }) }] };
 });
 
 server.registerTool("browser_navigate", {
@@ -153,7 +153,7 @@ server.registerTool("browser_status", {
 }, async () => ({
   content: [{ type: "text", text: JSON.stringify({
     open: Boolean(context && page && !page.isClosed()), sessionId: activeSession,
-    url: page && !page.isClosed() ? page.url() : null, profileDir
+    url: page && !page.isClosed() ? page.url() : null
   }) }]
 }));
 
