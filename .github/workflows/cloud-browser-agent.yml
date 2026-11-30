@@ -73,12 +73,12 @@ jobs:
                 fi
               done
               if command -v resolvectl >/dev/null 2>&1; then
-                resolvectl dns 2>/dev/null | sed -E 's/^[^:]*:[[:space:]]*//' | tr ' ' '\\n'
+                resolvectl dns 2>/dev/null | sed -E 's/^[^:]*:[[:space:]]*//' | tr ' ' '\n'
               fi
             } | awk 'NF' | sort -u
           )
           test "${#DNS_SERVERS[@]}" -gt 0 || { echo "::error::No DNS resolver configured; refusing to run browser."; exit 1; }
-          printf 'Configured DNS resolver endpoints discovered: %s\\n' "${#DNS_SERVERS[@]}"
+          printf 'Configured DNS resolver endpoints discovered: %s\n' "${#DNS_SERVERS[@]}"
           for dns in "${DNS_SERVERS[@]}"; do
             if [[ "$dns" == *:* ]]; then
               sudo ip6tables -I OUTPUT 1 -d "$dns" -p udp --dport 53 -j ACCEPT
