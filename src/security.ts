@@ -62,10 +62,10 @@ function isPrivateIPv6(address: string): boolean {
     prefix(32) === 0x20010db8n ||
     prefix(32) === 0x20010000n ||
     prefix(16) === 0x2002n ||
-    prefix(28) === 0x2001000n ||
-    prefix(28) === 0x2001020n ||
-    prefix(20) === 0x3ffn ||
-    prefix(48) === 0x64ff9b000001n ||
+    prefix(28) === 0x2001001n ||
+    prefix(28) === 0x2001002n ||
+    prefix(20) === 0x3fff0n ||
+    prefix(48) === 0x64ff9b0001n ||
     prefix(96) === 0x64ff9b0000000000000000n;
 }
 
