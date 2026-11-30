@@ -13,13 +13,6 @@ on:
         required: false
         type: string
         default: ""
-  push:
-    branches: [security/hardening-review-2026-11]
-    paths:
-      - ".github/workflows/cloud-browser-agent.yml"
-      - "scripts/**"
-      - "src/**"
-      - "package.json"
 
 permissions:
   contents: read
