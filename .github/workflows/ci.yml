@@ -26,7 +26,7 @@ jobs:
       - run: node scripts/dashboard-smoke-test.mjs
       - run: node --check scripts/cloud-browser-run.mjs
       - name: Verify live GitHub OAuth configuration
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         env:
           APP_CLIENT_ID: Iv23liJRT2cMQT0GoUJT
           WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev
@@ -62,7 +62,7 @@ jobs:
           NODE
 
       - name: Verify live Pages dashboard and Worker readiness
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         env:
           PAGES_URL: https://sakurachris0-max.github.io/open-browser-agent/
           WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev
