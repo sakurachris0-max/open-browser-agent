@@ -8,9 +8,9 @@ This document records the security controls added by the security hardening pull
 - Localhost, local hostnames, private IPv4/IPv6 ranges, link-local ranges, and special-use addresses are rejected.
 - The cloud browser validates the initial URL and every intercepted request.
 - The cloud GitHub Actions runner installs IPv4 and IPv6 egress-deny rules for loopback, private, shared, link-local, documentation, multicast, transition, NAT64, and other special-use destination ranges. Additional IPv6 special-use ranges (`2001:10::/28`, `2001:20::/28`, `3fff::/20`, and `64:ff9b:1::/48`) are blocked in both the cloud and local URL validators.
-- The cloud runner rejects UDP egress, including QUIC, WebRTC/STUN, and arbitrary UDP, while inserting explicit UDP/TCP port-53 exceptions for only the resolver addresses configured in `/etc/resolv.conf`. Chromium is also launched with QUIC disabled.
+- The cloud runner rejects UDP egress, including QUIC, WebRTC/STUN, and arbitrary UDP. DNS exceptions are limited to exact resolver addresses discovered from `/etc/resolv.conf`, systemd-resolved's upstream resolver file (when present), and `resolvectl dns`; both UDP and TCP port 53 are allowed only to those addresses. This includes the upstream resolver when `/etc/resolv.conf` points to a local systemd-resolved stub. Chromium is also launched with QUIC disabled.
 - The cloud URL guard permits only standard HTTP/HTTPS ports (80/443), preventing browser requests to public services on alternate TCP ports.
-- Firewall rules are checked after installation. Missing resolver configuration, unavailable firewall commands, or missing expected rules cause the workflow to fail before Chromium starts.
+- Firewall rules are checked after installation. Missing resolver configuration, unavailable firewall commands, or missing expected rules cause the workflow to fail before Chromium starts. Resolver discovery includes the systemd-resolved upstream configuration so allowing a local stub does not leave its upstream DNS traffic blocked.
 
 ### Local browser interception boundaries
 
