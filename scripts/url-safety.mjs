@@ -13,6 +13,7 @@ export function isPrivateIPv4(address) {
     (a === 192 && b === 2) ||
     (a === 192 && b === 168) ||
     (a === 192 && b === 88 && c === 99) ||
+    (a === 192 && ((b === 31 && c === 196) || (b === 52 && c === 193) || (b === 175 && c === 48)) ) ||
     (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) ||
     (a === 203 && b === 0 && c === 113);
 }
@@ -53,8 +54,8 @@ export function isPrivateIPv6(address) {
     prefix(16) === 0x2002n ||                // 6to4 2002::/16
     prefix(28) === 0x2001001n ||             // ORCHIDv1 2001:10::/28
     prefix(28) === 0x2001002n ||             // ORCHIDv2 2001:20::/28
-    prefix(20) === 0x3fff0n ||                 // Documentation 3fff::/20
-    prefix(48) === 0x64ff9b0001n ||        // Local-use NAT64 64:ff9b:1::/48
+    prefix(20) === 0x3fff0n ||               // Documentation 3fff::/20
+    prefix(48) === 0x64ff9b0001n ||          // Local-use NAT64 64:ff9b:1::/48
     prefix(96) === 0x64ff9b0000000000000000n; // Well-known NAT64 prefix
 }
 
