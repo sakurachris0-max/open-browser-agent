@@ -73,7 +73,7 @@ jobs:
                 fi
               done
               if command -v resolvectl >/dev/null 2>&1; then
-                resolvectl dns 2>/dev/null | sed -E 's/^[^:]*:[[:space:]]*//' | tr ' ' '\n'
+                resolvectl dns 2>/dev/null | sed -E 's/^[^:]*:[[:space:]]*//; s/%[^[:space:]]+//g' | tr ' ' '\n'
               fi
             } | awk 'NF' | sort -u
           )
@@ -108,6 +108,16 @@ jobs:
             fi
           done
           echo "Runner egress policy installed and verified: special-use destinations and non-DNS UDP are blocked."
+
+      - name: Verify DNS resolution through restricted egress
+        shell: bash
+        run: |
+          set -euo pipefail
+          getent ahosts example.com >/dev/null || {
+            echo "::error::DNS resolution failed after firewall installation; inspect configured systemd-resolved upstream resolvers."
+            exit 1
+          }
+          echo "DNS preflight succeeded with the restricted egress policy."
 
       - name: Execute validated browser task
         env:
