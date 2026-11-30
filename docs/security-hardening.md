@@ -10,6 +10,13 @@ This document records the security controls added by the security hardening pull
 - The cloud GitHub Actions runner installs IPv4 and IPv6 egress-deny rules for loopback, private, shared, link-local, documentation, multicast, and other special-use destination ranges. DNS traffic to the runner's configured resolver is explicitly allowed so public hostname resolution continues to work.
 - The browser workflow fails closed if the firewall commands or rules cannot be installed.
 
+### Local browser interception boundaries
+
+- Chromium Service Workers are disabled in the persistent context because Playwright request routing does not intercept requests handled by Service Workers.
+- WebSocket connections are blocked by default until a separate public-destination validation policy is implemented.
+- HTTP requests are fetched with automatic redirects disabled. Any 3xx response other than 304 is aborted, preventing Chromium from following an unchecked redirect target.
+- This is intentionally fail-closed but reduces compatibility: websites that require HTTP redirects may not load. Redirect support should only be restored with a design that validates every hop before the next connection.
+
 ## DNS rebinding limitation
 
 Application-level DNS validation is a preflight control. Chromium performs its own DNS resolution after interception, so validation and connection are not cryptographically bound to the same resolved address. The cloud runner's egress firewall is the network-layer mitigation for this time-of-check/time-of-use gap.
