@@ -63,13 +63,20 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
 
   let mutationRequests = 0;
   let redirectRequests = 0;
+  let redirectLandingRequests = 0;
   let websocketUpgradeRequests = 0;
   const web = createServer((request, response) => {
     if (request.method === "POST") mutationRequests++;
     if (request.url === "/redirect-to-private") {
       redirectRequests++;
-      response.writeHead(302, { location: "http://10.0.0.1/admin" });
+      response.writeHead(302, { location: `http://127.0.0.1:${request.socket.localPort}/private-landing` });
       response.end();
+      return;
+    }
+    if (request.url === "/private-landing") {
+      redirectLandingRequests++;
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("private landing must never be reached");
       return;
     }
     if (request.url === "/sw.js") {
@@ -228,6 +235,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     });
     assert.equal(redirectAttempt.isError, true, "A 3xx redirect to a private address must be blocked");
     assert.equal(redirectRequests, 1, "The public redirect endpoint should be requested exactly once");
+    assert.equal(redirectLandingRequests, 0, "Chromium must not follow the redirect to a private loopback destination");
 
     const closed = await client.callTool({ name: "browser_close", arguments: {} });
     assert.notEqual(closed.isError, true);
