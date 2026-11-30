@@ -62,6 +62,10 @@ export async function assertPublicHttpUrl(value, { resolve = lookup } = {}) {
   const url = value instanceof URL ? value : new URL(value);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Only HTTP(S) URLs are allowed.");
   if (url.username || url.password) throw new Error("URLs containing embedded credentials are blocked.");
+  const allowedPort = url.protocol === "https:" ? "" : "";
+  if (url.port && url.port !== (url.protocol === "https:" ? "443" : "80")) {
+    throw new Error("Only the standard HTTP (80) and HTTPS (443) ports are allowed.");
+  }
   const rawHost = url.hostname.toLowerCase();
   const host = rawHost.startsWith("[") && rawHost.endsWith("]") ? rawHost.slice(1, -1) : rawHost;
   if (!host || host === "localhost" || host.endsWith(".localhost") ||
