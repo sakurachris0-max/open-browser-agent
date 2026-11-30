@@ -19,10 +19,20 @@ async function ensureBrowser(): Promise<Page> {
   await mkdir(profileDir, { recursive: true });
   context = await chromium.launchPersistentContext(profileDir, {
     headless: process.env.OBA_HEADLESS !== "false",
-    viewport: { width: 1440, height: 900 }
+    viewport: { width: 1440, height: 900 },
+    // Service Workers can bypass context routing; block them so every network request is intercepted.
+    serviceWorkers: "block"
   });
-  // Validate every navigation, redirect, popup and subresource before Chromium continues.
-  // This is defense in depth; network-level egress filtering is still needed for DNS TOCTOU.
+  // Block WebSockets until they have an equivalent destination policy.
+  // Register before creating/reusing pages so no page can open an unguarded socket.
+  await context.routeWebSocket("**/*", async (socket) => {
+    await socket.close({ code: 1008, reason: "WebSocket connections are disabled by browser security policy." });
+  });
+
+  // Route every HTTP request through a no-auto-redirect fetch. Playwright's normal
+  // route.continue() only intercepts the first URL in a redirect chain; maxRedirects: 0
+  // lets us reject 3xx responses before Chromium can follow an unchecked Location.
+  // Network-level egress filtering is still required to eliminate DNS TOCTOU races.
   await context.route("**/*", async (route) => {
     try {
       await assertPublicTargetUrl(route.request().url());
@@ -33,7 +43,13 @@ async function ensureBrowser(): Promise<Page> {
           return;
         }
       }
-      await route.continue();
+      const response = await route.fetch({ maxRedirects: 0 });
+      const status = response.status();
+      if (status >= 300 && status < 400 && status !== 304) {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      await route.fulfill({ response });
     } catch {
       await route.abort("blockedbyclient");
     }
