@@ -24,7 +24,15 @@ test("cloud runner installs and verifies IPv4/IPv6 destination and UDP egress co
   assert.match(workflow, /ip6tables -C OUTPUT -d "\$dns" -p tcp --dport 53 -j ACCEPT/);
 });
 
+test("cloud browser workflow is manual-dispatch only", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/cloud-browser-agent.yml", import.meta.url), "utf8");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^  push:/m, "browser tasks must not start automatically on source pushes");
+});
+
 test("cloud Chromium explicitly disables QUIC", async () => {
   const runner = await readFile(new URL("../scripts/cloud-browser-run.mjs", import.meta.url), "utf8");
   assert.match(runner, /args:\s*\["--disable-quic"\]/);
+  const urlSafety = await readFile(new URL("../scripts/url-safety.mjs", import.meta.url), "utf8");
+  assert.match(urlSafety, /Only the standard HTTP \(80\) and HTTPS \(443\) ports are allowed/);
 });
