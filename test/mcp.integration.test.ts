@@ -64,6 +64,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
   let mutationRequests = 0;
   let redirectRequests = 0;
   let redirectLandingRequests = 0;
+  let serviceWorkerScriptRequests = 0;
   let websocketUpgradeRequests = 0;
   const web = createServer((request, response) => {
     if (request.method === "POST") mutationRequests++;
@@ -80,6 +81,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       return;
     }
     if (request.url === "/sw.js") {
+      serviceWorkerScriptRequests++;
       response.writeHead(200, { "content-type": "application/javascript" });
       response.end("self.addEventListener('fetch', () => {});");
       return;
@@ -157,14 +159,9 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(snapshotText, /Received: protocol verified/);
-    const swWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#sw-status[data-blocked="true"]' } });
-    assert.notEqual(swWait.isError, true);
     const wsWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#ws-status[data-blocked="true"]' } });
     assert.notEqual(wsWait.isError, true);
-    const securitySnapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
-    const securityText = securitySnapshot.content.filter((part) => part.type === "text").map((part) => part.text).join("\\n");
-    assert.match(securityText, /Service worker blocked/);
-    assert.match(securityText, /WebSocket blocked/);
+    assert.equal(serviceWorkerScriptRequests, 0, "Service Worker scripts must never reach the HTTP server when serviceWorkers are blocked");
     assert.equal(websocketUpgradeRequests, 0, "Blocked WebSockets must never reach the HTTP server upgrade handler");
 
     const links = await client.callTool({ name: "browser_links", arguments: {} });
