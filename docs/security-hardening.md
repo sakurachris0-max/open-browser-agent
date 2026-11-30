@@ -36,6 +36,16 @@ Any other origin, path, credentials, query string, or fragment configured throug
 - Dependabot checks root npm dependencies, Worker npm dependencies, and GitHub Actions weekly.
 - CI runs `npm audit --audit-level=high` after dependency installation.
 
+## Persistent browser profile protection
+
+- The local MCP browser profile contains sensitive state such as cookies, local storage, and authenticated sessions. It is not a disposable cache.
+- Before Chromium starts, the server creates the profile directory if needed and enforces owner-only POSIX permissions (`0700`). Existing directories with broader permissions are tightened.
+- The profile path must be a real directory, not a symlink or regular file, and on POSIX it must be owned by the current process user. The permission change is applied through an opened directory handle with no-follow semantics where supported.
+- The absolute profile path is not returned by the `browser_open` or `browser_status` tools.
+- `browser_close` intentionally retains the persistent profile so the user can reuse authenticated sessions. It does not wipe cookies or site data.
+- Operators remain responsible for disk encryption, OS account security, backups, retention, and deliberate profile deletion when the browser identity is retired. Do not share the profile directory or copy it into logs, artifacts, or source control.
+- Set `OBA_PROFILE_DIR` to a dedicated directory on a trusted local filesystem. Do not point it at a shared folder, cloud-synced public directory, or repository checkout.
+
 ## Operational boundaries
 
 - This hardening does not make a persistent authenticated browser profile safe for arbitrary untrusted tasks.
