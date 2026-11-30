@@ -23,7 +23,26 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
         <p id="output" aria-live="polite">Idle</p>
         <button id="mutate" type="button">Try mutation</button>
         <p id="mutation-status">Not attempted</p>
+        <p id="sw-status">Pending</p>
+        <p id="ws-status">Pending</p>
         <script>
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js")
+              .then(() => document.querySelector("#sw-status").textContent = "Service worker registered")
+              .catch(() => {
+                document.querySelector("#sw-status").textContent = "Service worker blocked";
+                document.querySelector("#sw-status").setAttribute("data-blocked", "true");
+              });
+          }
+          const socket = new WebSocket("ws://127.0.0.1:${address.port}/ws");
+          socket.addEventListener("close", () => {
+            document.querySelector("#ws-status").textContent = "WebSocket blocked";
+            document.querySelector("#ws-status").setAttribute("data-blocked", "true");
+          });
+          socket.addEventListener("error", () => {
+            document.querySelector("#ws-status").textContent = "WebSocket blocked";
+            document.querySelector("#ws-status").setAttribute("data-blocked", "true");
+          });
           document.querySelector("#send").addEventListener("click", () => {
             document.querySelector("#output").textContent =
               "Received: " + document.querySelector("#message").value;
@@ -42,8 +61,15 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     </html>`;
 
   let mutationRequests = 0;
+  let redirectRequests = 0;
   const web = createServer((request, response) => {
     if (request.method === "POST") mutationRequests++;
+    if (request.url === "/redirect-to-private") {
+      redirectRequests++;
+      response.writeHead(302, { location: "http://10.0.0.1/admin" });
+      response.end();
+      return;
+    }
     if (request.url === "/sw.js") {
       response.writeHead(200, { "content-type": "application/javascript" });
       response.end("self.addEventListener('fetch', () => {});");
@@ -92,6 +118,14 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     const navigated = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
     assert.notEqual(navigated.isError, true);
 
+    const redirectAttempt = await client.callTool({
+      name: "browser_navigate", arguments: { url: targetUrl + "redirect-to-private" }
+    });
+    assert.equal(redirectAttempt.isError, true, "A 3xx redirect to a private address must be blocked");
+    assert.equal(redirectRequests, 1, "The public redirect endpoint should be requested exactly once");
+    const navigatedBack = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
+    assert.notEqual(navigatedBack.isError, true);
+
     const filled = await client.callTool({
       name: "browser_fill", arguments: { selector: "#message", value: "protocol verified" }
     });
@@ -105,6 +139,10 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(snapshotText, /Received: protocol verified/);
+    const securitySnapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
+    const securityText = securitySnapshot.content.filter((part) => part.type === "text").map((part) => part.text).join("\\n");
+    assert.match(securityText, /Service worker blocked/);
+    assert.match(securityText, /WebSocket blocked/);
 
     const links = await client.callTool({ name: "browser_links", arguments: {} });
     const linksText = links.content
