@@ -28,6 +28,10 @@ test("async browser URL guard rejects local and private literal targets", async 
   await assert.rejects(assertPublicTargetUrl("http://10.0.0.8/"), /IPv4/);
   await assert.rejects(assertPublicTargetUrl("http://[::1]/"), /IPv6/);
   await assert.rejects(assertPublicTargetUrl("http://[fc00::1]/"), /IPv6/);
+  await assert.rejects(assertPublicTargetUrl("http://[3fff::1]/"), /IPv6/);
+  await assert.rejects(assertPublicTargetUrl("http://[64:ff9b:1::1]/"), /IPv6/);
+  await assert.rejects(assertPublicTargetUrl("http://[2001:10::1]/"), /IPv6/);
+  await assert.rejects(assertPublicTargetUrl("http://[2001:20::1]/"), /IPv6/);
 });
 
 test("async browser URL guard rejects mixed public/private DNS answers", async () => {
