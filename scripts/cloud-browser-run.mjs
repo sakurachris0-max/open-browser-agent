@@ -5,6 +5,7 @@ import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 import { parseTaskJson } from "./task-schema.mjs";
 import { sanitizeMetadataResult, sanitizeExtractedLinks } from "./metadata-safety.mjs";
+import { handleSafeBrowserRoute } from "./safe-browser-route.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
@@ -55,23 +56,11 @@ try {
   const page = await context.newPage();
   let blockedRequest = null;
   await context.route("**/*", async (route) => {
-    try {
-      const request = route.request();
-      await assertReadOnlyPublicRequest(request, assertPublicHttpUrl);
-      // route.continue() only guards the first URL in a redirect chain. Fetch
-      // without following redirects so an unchecked Location is never requested.
-      const response = await route.fetch({ maxRedirects: 0 });
-      const status = response.status();
-      if (status >= 300 && status < 400 && status !== 304) {
-        blockedRequest = `HTTP redirect blocked (status ${status})`;
-        await route.abort("blockedbyclient");
-        return;
-      }
-      await route.fulfill({ response });
-    } catch (error) {
-      blockedRequest = error instanceof Error ? error.message : String(error);
-      await route.abort("blockedbyclient");
-    }
+    const blocked = await handleSafeBrowserRoute(
+      route,
+      (request) => assertReadOnlyPublicRequest(request, assertPublicHttpUrl)
+    );
+    if (blocked) blockedRequest = blocked;
   });
 
   stage = "navigate";
