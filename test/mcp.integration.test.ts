@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtemp, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -23,7 +24,26 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
         <p id="output" aria-live="polite">Idle</p>
         <button id="mutate" type="button">Try mutation</button>
         <p id="mutation-status">Not attempted</p>
+        <p id="sw-status">Pending</p>
+        <p id="ws-status">Pending</p>
         <script>
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js")
+              .then(() => document.querySelector("#sw-status").textContent = "Service worker registered")
+              .catch(() => {
+                document.querySelector("#sw-status").textContent = "Service worker blocked";
+                document.querySelector("#sw-status").setAttribute("data-blocked", "true");
+              });
+          }
+          const socket = new WebSocket("ws://" + location.host + "/ws");
+          socket.addEventListener("close", () => {
+            document.querySelector("#ws-status").textContent = "WebSocket blocked";
+            document.querySelector("#ws-status").setAttribute("data-blocked", "true");
+          });
+          socket.addEventListener("error", () => {
+            document.querySelector("#ws-status").textContent = "WebSocket blocked";
+            document.querySelector("#ws-status").setAttribute("data-blocked", "true");
+          });
           document.querySelector("#send").addEventListener("click", () => {
             document.querySelector("#output").textContent =
               "Received: " + document.querySelector("#message").value;
@@ -42,15 +62,49 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     </html>`;
 
   let mutationRequests = 0;
+  let redirectRequests = 0;
+  let redirectLandingRequests = 0;
+  let serviceWorkerScriptRequests = 0;
+  let websocketUpgradeRequests = 0;
   const web = createServer((request, response) => {
     if (request.method === "POST") mutationRequests++;
+    if (request.url === "/redirect-to-private") {
+      redirectRequests++;
+      response.writeHead(302, { location: `http://127.0.0.1:${request.socket.localPort}/private-landing` });
+      response.end();
+      return;
+    }
+    if (request.url === "/private-landing") {
+      redirectLandingRequests++;
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("private landing must never be reached");
+      return;
+    }
     if (request.url === "/sw.js") {
+      serviceWorkerScriptRequests++;
       response.writeHead(200, { "content-type": "application/javascript" });
       response.end("self.addEventListener('fetch', () => {});");
       return;
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end(request.method === "POST" ? "mutation reached server" : html);
+  });
+  web.on("upgrade", (request, socket) => {
+    websocketUpgradeRequests++;
+    const key = request.headers["sec-websocket-key"];
+    if (typeof key !== "string") {
+      socket.destroy();
+      return;
+    }
+    const accept = createHash("sha1")
+      .update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+      .digest("base64");
+    socket.write(
+      "HTTP/1.1 101 Switching Protocols\\r\\n" +
+      "Upgrade: websocket\\r\\n" +
+      "Connection: Upgrade\\r\\n" +
+      "Sec-WebSocket-Accept: " + accept + "\\r\\n\\r\\n"
+    );
   });
   await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
   const address = web.address();
@@ -62,6 +116,8 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string")
   );
   env.OBA_PROFILE_DIR = profileDir;
+  env.NODE_ENV = "test";
+  env.OBA_TEST_ALLOW_LOOPBACK = "true";
   env.OBA_HEADLESS = "true";
   env.OBA_READ_ONLY = "true";
   env.OBA_ALLOW_INTERACTIONS = "true";
@@ -87,6 +143,10 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
 
     const opened = await client.callTool({ name: "browser_open", arguments: {} });
     assert.notEqual(opened.isError, true);
+    const openedText = opened.content.filter((part) => part.type === "text").map((part) => part.text).join("\\n");
+    assert.doesNotMatch(openedText, /profileDir|oba-mcp-profile-/i, "Browser open must not disclose the persistent profile path");
+    const profileStat = await lstat(profileDir);
+    if (process.platform !== "win32") assert.equal(profileStat.mode & 0o777, 0o700, "Persistent profile must be owner-only");
     const navigated = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
     assert.notEqual(navigated.isError, true);
 
@@ -103,6 +163,10 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(snapshotText, /Received: protocol verified/);
+    const wsWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#ws-status[data-blocked="true"]' } });
+    assert.notEqual(wsWait.isError, true);
+    assert.equal(serviceWorkerScriptRequests, 0, "Service Worker scripts must never reach the HTTP server when serviceWorkers are blocked");
+    assert.equal(websocketUpgradeRequests, 0, "Blocked WebSockets must never reach the HTTP server upgrade handler");
 
     const links = await client.callTool({ name: "browser_links", arguments: {} });
     const linksText = links.content
@@ -163,6 +227,17 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(statusText, /"open":true/);
+    assert.doesNotMatch(statusText, /profileDir|oba-mcp-profile-/i, "Browser status must not disclose the persistent profile path");
+
+    // Keep the intentionally aborted navigation last: a failed top-level navigation
+    // leaves Chromium's current document in an error state and should not affect
+    // unrelated integration assertions above.
+    const redirectAttempt = await client.callTool({
+      name: "browser_navigate", arguments: { url: targetUrl + "redirect-to-private" }
+    });
+    assert.equal(redirectAttempt.isError, true, "A 3xx redirect to a private address must be blocked");
+    assert.equal(redirectRequests, 1, "The public redirect endpoint should be requested exactly once");
+    assert.equal(redirectLandingRequests, 0, "Chromium must not follow the redirect to a private loopback destination");
 
     const closed = await client.callTool({ name: "browser_close", arguments: {} });
     assert.notEqual(closed.isError, true);

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { homedir } from "node:os";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
-import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
+import { assertInteractionEnabled, assertPublicTargetUrl } from "./security.js";
+import { ensurePrivateProfileDirectory } from "./profile-security.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -16,21 +16,44 @@ let activeSession = randomUUID();
 
 async function ensureBrowser(): Promise<Page> {
   if (context && page && !page.isClosed()) return page;
-  await mkdir(profileDir, { recursive: true });
+  await ensurePrivateProfileDirectory(profileDir);
   context = await chromium.launchPersistentContext(profileDir, {
     headless: process.env.OBA_HEADLESS !== "false",
-    viewport: { width: 1440, height: 900 }
+    viewport: { width: 1440, height: 900 },
+    // Service Workers can bypass context routing; block them so every network request is intercepted.
+    serviceWorkers: "block"
   });
-  if (process.env.OBA_READ_ONLY === "true") {
-    await context.route("**/*", async (route) => {
-      const method = route.request().method();
-      if (method !== "GET" && method !== "HEAD") {
+  // Block WebSockets until they have an equivalent destination policy.
+  // Register before creating/reusing pages so no page can open an unguarded socket.
+  await context.routeWebSocket("**/*", async (socket) => {
+    await socket.close({ code: 1008, reason: "WebSocket connections are disabled by browser security policy." });
+  });
+
+  // Route every HTTP request through a no-auto-redirect fetch. Playwright's normal
+  // route.continue() only intercepts the first URL in a redirect chain; maxRedirects: 0
+  // lets us reject 3xx responses before Chromium can follow an unchecked Location.
+  // Network-level egress filtering is still required to eliminate DNS TOCTOU races.
+  await context.route("**/*", async (route) => {
+    try {
+      await assertPublicTargetUrl(route.request().url());
+      if (process.env.OBA_READ_ONLY === "true") {
+        const method = route.request().method();
+        if (method !== "GET" && method !== "HEAD") {
+          await route.abort("blockedbyclient");
+          return;
+        }
+      }
+      const response = await route.fetch({ maxRedirects: 0 });
+      const status = response.status();
+      if (status >= 300 && status < 400 && status !== 304) {
         await route.abort("blockedbyclient");
         return;
       }
-      await route.continue();
-    });
-  }
+      await route.fulfill({ response });
+    } catch {
+      await route.abort("blockedbyclient");
+    }
+  });
   page = context.pages()[0] ?? await context.newPage();
   activeSession = randomUUID();
   return page;
@@ -45,14 +68,14 @@ server.registerTool("browser_open", {
   inputSchema: {}
 }, async () => {
   const p = await ensureBrowser();
-  return { content: [{ type: "text", text: JSON.stringify({ sessionId: activeSession, url: p.url(), title: await p.title(), profileDir }) }] };
+  return { content: [{ type: "text", text: JSON.stringify({ sessionId: activeSession, url: p.url(), title: await p.title() }) }] };
 });
 
 server.registerTool("browser_navigate", {
   description: "Navigate the active browser tab to an HTTP or HTTPS URL.",
   inputSchema: { url: z.string().url() }
 }, async ({ url }) => {
-  const target = validateTargetUrl(url);
+  const target = await assertPublicTargetUrl(url);
   const p = await ensureBrowser();
   await p.goto(target.href, { waitUntil: "domcontentloaded", timeout: 45000 });
   return { content: [{ type: "text", text: JSON.stringify({ url: p.url(), title: await p.title() }) }] };
@@ -130,7 +153,7 @@ server.registerTool("browser_status", {
 }, async () => ({
   content: [{ type: "text", text: JSON.stringify({
     open: Boolean(context && page && !page.isClosed()), sessionId: activeSession,
-    url: page && !page.isClosed() ? page.url() : null, profileDir
+    url: page && !page.isClosed() ? page.url() : null
   }) }]
 }));
 
@@ -172,7 +195,7 @@ server.registerTool("browser_run_steps", {
     try {
       let result: unknown;
       if (step.action === "navigate") {
-        const target = validateTargetUrl(step.url);
+        const target = await assertPublicTargetUrl(step.url);
         const p = await ensureBrowser();
         await p.goto(target.href, { waitUntil: "domcontentloaded", timeout: 45000 });
         result = { url: p.url(), title: await p.title() };
