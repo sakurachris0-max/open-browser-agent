@@ -7,8 +7,9 @@ This document records the security controls added by the security hardening pull
 - The local MCP browser validates the initial URL and every intercepted HTTP request, including popups and subresources. HTTP redirects are blocked rather than followed.
 - Localhost, local hostnames, private IPv4/IPv6 ranges, link-local ranges, and special-use addresses are rejected.
 - The cloud browser validates the initial URL and every intercepted request.
-- The cloud GitHub Actions runner installs IPv4 and IPv6 egress-deny rules for loopback, private, shared, link-local, documentation, multicast, and other special-use destination ranges. DNS traffic to the runner's configured resolver is explicitly allowed so public hostname resolution continues to work.
-- The browser workflow fails closed if the firewall commands or rules cannot be installed.
+- The cloud GitHub Actions runner installs IPv4 and IPv6 egress-deny rules for loopback, private, shared, link-local, documentation, multicast, transition, NAT64, and other special-use destination ranges. Additional IPv6 special-use ranges (`2001:10::/28`, `2001:20::/28`, `3fff::/20`, and `64:ff9b:1::/48`) are blocked in both the cloud and local URL validators.
+- The cloud runner rejects UDP egress, including QUIC, WebRTC/STUN, and arbitrary UDP, while inserting explicit UDP/TCP port-53 exceptions for only the resolver addresses configured in `/etc/resolv.conf`. Chromium is also launched with QUIC disabled.
+- Firewall rules are checked after installation. Missing resolver configuration, unavailable firewall commands, or missing expected rules cause the workflow to fail before Chromium starts.
 
 ### Local browser interception boundaries
 
@@ -16,6 +17,13 @@ This document records the security controls added by the security hardening pull
 - WebSocket connections are blocked by default until a separate public-destination validation policy is implemented.
 - HTTP requests are fetched with automatic redirects disabled. Any 3xx response other than 304 is aborted, preventing Chromium from following an unchecked redirect target.
 - This is intentionally fail-closed but reduces compatibility: websites that require HTTP redirects may not load. Redirect support should only be restored with a design that validates every hop before the next connection.
+
+### Cloud runner egress policy boundaries
+
+- The rules are an explicit destination denylist plus a UDP deny, not a complete default-deny network sandbox. TCP connections to public IP addresses remain permitted on any destination port; HTTP(S) request validation limits browser methods to GET/HEAD but does not impose a TCP port allowlist.
+- The configured DNS resolver is allowed only on TCP/UDP port 53. DNS-over-HTTPS over public TCP/443 is not blocked by this network policy.
+- GitHub Actions still needs outbound HTTPS for runner services and artifact upload. The workflow therefore does not switch the runner's entire OUTPUT chain to DROP.
+- This policy mitigates accidental SSRF and DNS-rebinding connections to the blocked special-use ranges. It is not a defense against a full Chromium/runner compromise: a compromised process with the runner's available privileges could attempt to alter local firewall rules. Do not treat this hosted workflow as a hostile-code sandbox or expose it as a public browser service.
 
 ## DNS rebinding limitation
 
