@@ -45,7 +45,7 @@ try {
   await assertPublicHttpUrl(task.startUrl);
   stage = "launch-chromium";
   console.log(`[cloud-browser] stage=${stage}`);
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, args: ["--disable-quic"] });
   // Use one context-level policy so popups share the same request guard.
   // Service workers are disabled because they can otherwise bypass normal routing.
   const context = await browser.newContext({
