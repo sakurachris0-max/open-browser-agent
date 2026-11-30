@@ -99,7 +99,7 @@ try {
           const canonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
           const headings = Array.from(document.querySelectorAll("h1, h2, h3")).slice(0, 20).map((node) => ({
             level: Number(node.tagName.slice(1)),
-            text: (node.textContent ?? "").trim().replace(/\\s+/g, " ").slice(0, 300)
+            text: (node.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 300)
           })).filter((heading) => heading.text);
           return {
             title: document.title.slice(0, 500),
