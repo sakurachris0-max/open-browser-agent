@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -62,6 +63,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
 
   let mutationRequests = 0;
   let redirectRequests = 0;
+  let websocketUpgradeRequests = 0;
   const web = createServer((request, response) => {
     if (request.method === "POST") mutationRequests++;
     if (request.url === "/redirect-to-private") {
@@ -77,6 +79,23 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end(request.method === "POST" ? "mutation reached server" : html);
+  });
+  web.on("upgrade", (request, socket) => {
+    websocketUpgradeRequests++;
+    const key = request.headers["sec-websocket-key"];
+    if (typeof key !== "string") {
+      socket.destroy();
+      return;
+    }
+    const accept = createHash("sha1")
+      .update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+      .digest("base64");
+    socket.write(
+      "HTTP/1.1 101 Switching Protocols\\r\\n" +
+      "Upgrade: websocket\\r\\n" +
+      "Connection: Upgrade\\r\\n" +
+      "Sec-WebSocket-Accept: " + accept + "\\r\\n\\r\\n"
+    );
   });
   await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
   const address = web.address();
@@ -139,6 +158,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     const securityText = securitySnapshot.content.filter((part) => part.type === "text").map((part) => part.text).join("\\n");
     assert.match(securityText, /Service worker blocked/);
     assert.match(securityText, /WebSocket blocked/);
+    assert.equal(websocketUpgradeRequests, 0, "Blocked WebSockets must never reach the HTTP server upgrade handler");
 
     const links = await client.callTool({ name: "browser_links", arguments: {} });
     const linksText = links.content
