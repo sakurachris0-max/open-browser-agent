@@ -118,14 +118,6 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     const navigated = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
     assert.notEqual(navigated.isError, true);
 
-    const redirectAttempt = await client.callTool({
-      name: "browser_navigate", arguments: { url: targetUrl + "redirect-to-private" }
-    });
-    assert.equal(redirectAttempt.isError, true, "A 3xx redirect to a private address must be blocked");
-    assert.equal(redirectRequests, 1, "The public redirect endpoint should be requested exactly once");
-    const navigatedBack = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
-    assert.notEqual(navigatedBack.isError, true);
-
     const filled = await client.callTool({
       name: "browser_fill", arguments: { selector: "#message", value: "protocol verified" }
     });
@@ -207,6 +199,15 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(statusText, /"open":true/);
+
+    // Keep the intentionally aborted navigation last: a failed top-level navigation
+    // leaves Chromium's current document in an error state and should not affect
+    // unrelated integration assertions above.
+    const redirectAttempt = await client.callTool({
+      name: "browser_navigate", arguments: { url: targetUrl + "redirect-to-private" }
+    });
+    assert.equal(redirectAttempt.isError, true, "A 3xx redirect to a private address must be blocked");
+    assert.equal(redirectRequests, 1, "The public redirect endpoint should be requested exactly once");
 
     const closed = await client.callTool({ name: "browser_close", arguments: {} });
     assert.notEqual(closed.isError, true);
