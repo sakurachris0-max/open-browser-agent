@@ -26,6 +26,9 @@ test("cloud runner installs and verifies IPv4/IPv6 destination and UDP egress co
   assert.match(workflow, /resolvectl dns/);
   assert.match(workflow, /Configured DNS resolver endpoints discovered/);
   assert.match(workflow, /sort -u/);
+  assert.match(workflow, /Verify DNS resolution through restricted egress/);
+  assert.match(workflow, /getent ahosts example\\.com/);
+  assert.match(workflow, /systemd-resolved upstream resolvers/);
 });
 
 test("cloud browser workflow is manual-dispatch only", async () => {
