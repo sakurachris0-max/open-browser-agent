@@ -10,7 +10,7 @@ test("blocks private and special-use IPv4 ranges", () => {
     "192.175.48.1", "198.18.0.1", "198.51.100.1", "203.0.113.1",
     "224.0.0.1", "240.0.0.1"
   ]) assert.equal(isPrivateIPv4(address), true, address);
-  for (const address of ["1.1.1.1", "8.8.8.8", "93.184.216.34"]) {
+  for (const address of ["1.1.1.1", "8.8.8.8", "93.184.216.34", "192.0.1.1", "192.2.1.1"]) {
     assert.equal(isPrivateIPv4(address), false, address);
   }
 });
