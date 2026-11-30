@@ -6,7 +6,8 @@ test("blocks private and special-use IPv4 ranges", () => {
   for (const address of [
     "0.0.0.1", "10.0.0.1", "100.64.0.1", "127.0.0.1",
     "169.254.169.254", "172.16.0.1", "192.0.0.1", "192.0.2.1",
-    "192.168.1.1", "198.18.0.1", "198.51.100.1", "203.0.113.1",
+    "192.31.196.1", "192.52.193.1", "192.88.99.1", "192.168.1.1",
+    "192.175.48.1", "198.18.0.1", "198.51.100.1", "203.0.113.1",
     "224.0.0.1", "240.0.0.1"
   ]) assert.equal(isPrivateIPv4(address), true, address);
   for (const address of ["1.1.1.1", "8.8.8.8", "93.184.216.34"]) {
@@ -36,6 +37,9 @@ test("rejects unsafe URL schemes, credentials and local targets", async () => {
   await assert.rejects(assertPublicHttpUrl("http://localhost"), /Local and internal/);
   await assert.rejects(assertPublicHttpUrl("http://127.0.0.1"), /IPv4/);
   await assert.rejects(assertPublicHttpUrl("http://169.254.169.254"), /IPv4/);
+  await assert.rejects(assertPublicHttpUrl("http://192.31.196.1"), /IPv4/);
+  await assert.rejects(assertPublicHttpUrl("http://192.52.193.1"), /IPv4/);
+  await assert.rejects(assertPublicHttpUrl("http://192.175.48.1"), /IPv4/);
   await assert.rejects(assertPublicHttpUrl("http://[::1]"), /IPv6/);
   await assert.rejects(assertPublicHttpUrl("http://[64:ff9b::a9fe:a9fe]"), /IPv6/);
 });
