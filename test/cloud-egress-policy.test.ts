@@ -22,6 +22,10 @@ test("cloud runner installs and verifies IPv4/IPv6 destination and UDP egress co
   assert.match(workflow, /ip6tables -C OUTPUT -p udp -j REJECT/);
   assert.match(workflow, /iptables -C OUTPUT -d "\$dns" -p tcp --dport 53 -j ACCEPT/);
   assert.match(workflow, /ip6tables -C OUTPUT -d "\$dns" -p tcp --dport 53 -j ACCEPT/);
+  assert.match(workflow, /run\\/systemd\\/resolve\\/resolv.conf/);
+  assert.match(workflow, /resolvectl dns/);
+  assert.match(workflow, /Configured DNS resolver endpoints discovered/);
+  assert.match(workflow, /sort -u/);
 });
 
 test("cloud browser workflow is manual-dispatch only", async () => {
