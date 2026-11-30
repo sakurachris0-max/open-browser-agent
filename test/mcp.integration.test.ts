@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { lstat, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -143,6 +143,10 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
 
     const opened = await client.callTool({ name: "browser_open", arguments: {} });
     assert.notEqual(opened.isError, true);
+    const openedText = opened.content.filter((part) => part.type === "text").map((part) => part.text).join("\\n");
+    assert.doesNotMatch(openedText, /profileDir|oba-mcp-profile-/i, "Browser open must not disclose the persistent profile path");
+    const profileStat = await lstat(profileDir);
+    if (process.platform !== "win32") assert.equal(profileStat.mode & 0o777, 0o700, "Persistent profile must be owner-only");
     const navigated = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
     assert.notEqual(navigated.isError, true);
 
@@ -223,6 +227,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(statusText, /"open":true/);
+    assert.doesNotMatch(statusText, /profileDir|oba-mcp-profile-/i, "Browser status must not disclose the persistent profile path");
 
     // Keep the intentionally aborted navigation last: a failed top-level navigation
     // leaves Chromium's current document in an error state and should not affect
