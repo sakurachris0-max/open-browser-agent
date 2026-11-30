@@ -34,7 +34,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
                 document.querySelector("#sw-status").setAttribute("data-blocked", "true");
               });
           }
-          const socket = new WebSocket("ws://127.0.0.1:${address.port}/ws");
+          const socket = new WebSocket("ws://" + location.host + "/ws");
           socket.addEventListener("close", () => {
             document.querySelector("#ws-status").textContent = "WebSocket blocked";
             document.querySelector("#ws-status").setAttribute("data-blocked", "true");
@@ -139,6 +139,10 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(snapshotText, /Received: protocol verified/);
+    const swWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#sw-status[data-blocked="true"]' } });
+    assert.notEqual(swWait.isError, true);
+    const wsWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#ws-status[data-blocked="true"]' } });
+    assert.notEqual(wsWait.isError, true);
     const securitySnapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
     const securityText = securitySnapshot.content.filter((part) => part.type === "text").map((part) => part.text).join("\\n");
     assert.match(securityText, /Service worker blocked/);
