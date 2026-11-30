@@ -58,7 +58,16 @@ try {
     try {
       const request = route.request();
       await assertReadOnlyPublicRequest(request, assertPublicHttpUrl);
-      await route.continue();
+      // route.continue() only guards the first URL in a redirect chain. Fetch
+      // without following redirects so an unchecked Location is never requested.
+      const response = await route.fetch({ maxRedirects: 0 });
+      const status = response.status();
+      if (status >= 300 && status < 400 && status !== 304) {
+        blockedRequest = `HTTP redirect blocked (status ${status})`;
+        await route.abort("blockedbyclient");
+        return;
+      }
+      await route.fulfill({ response });
     } catch (error) {
       blockedRequest = error instanceof Error ? error.message : String(error);
       await route.abort("blockedbyclient");
@@ -90,7 +99,7 @@ try {
           const canonical = document.querySelector('link[rel="canonical"]')?.href ?? null;
           const headings = Array.from(document.querySelectorAll("h1, h2, h3")).slice(0, 20).map((node) => ({
             level: Number(node.tagName.slice(1)),
-            text: (node.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 300)
+            text: (node.textContent ?? "").trim().replace(/\\s+/g, " ").slice(0, 300)
           })).filter((heading) => heading.text);
           return {
             title: document.title.slice(0, 500),
