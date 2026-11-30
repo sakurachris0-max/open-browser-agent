@@ -4,7 +4,7 @@ This document records the security controls added by the security hardening pull
 
 ## Browser destination controls
 
-- The local MCP browser validates the initial URL and every intercepted browser request, including redirects, popups, and subresources.
+- The local MCP browser validates the initial URL and every intercepted HTTP request, including popups and subresources. HTTP redirects are blocked rather than followed.
 - Localhost, local hostnames, private IPv4/IPv6 ranges, link-local ranges, and special-use addresses are rejected.
 - The cloud browser validates the initial URL and every intercepted request.
 - The cloud GitHub Actions runner installs IPv4 and IPv6 egress-deny rules for loopback, private, shared, link-local, documentation, multicast, and other special-use destination ranges. DNS traffic to the runner's configured resolver is explicitly allowed so public hostname resolution continues to work.
