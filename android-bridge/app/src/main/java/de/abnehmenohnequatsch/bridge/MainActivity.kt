@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(Button(this).apply { text = "API-Server starten"; setOnClickListener { startBridge() } })
         root.addView(Button(this).apply { text = "API-Server stoppen"; setOnClickListener { stopService(Intent(this@MainActivity, BridgeServerService::class.java)); status.text = "Server gestoppt"; token.text = "Kein Token" } })
         root.addView(TextView(this).apply { text = "Sitzungs-Bearer-Token (vertraulich):"; setPadding(0, 20, 0, 8) })
-        token = TextView(this).apply { text = "Noch kein Token"; textIsSelectable = true; textSize = 12f }
+        token = TextView(this).apply { text = "Noch kein Token"; setTextIsSelectable(true); textSize = 12f }
         root.addView(token)
         root.addView(TextView(this).apply { text = "Nur localhost: 127.0.0.1:8765. /state und /open verlangen Bearer-Authentifizierung. /ping liefert nur einen Minimalstatus. Der Cloudflare Tunnel wird separat eingerichtet."; textSize = 13f; setPadding(0, 20, 0, 0) })
         setContentView(root)
