@@ -1,20 +1,96 @@
 package de.abnehmenohnequatsch.bridge
 
 import android.accessibilityservice.AccessibilityService
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityEvent
+import org.json.JSONObject
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 class BridgeAccessibilityService : AccessibilityService() {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // M0 deliberately collects no page text or node references.
-        // Snapshot support will be added with redaction and generation checks.
+        // No page text or AccessibilityNodeInfo objects are cached.
     }
 
     override fun onInterrupt() = Unit
+
+    /** Reads only Chrome's address-bar node; never reads page body or form fields. */
+    fun browserSnapshot(): JSONObject {
+        if (Looper.myLooper() == Looper.getMainLooper()) return readBrowserSnapshot()
+        val result = AtomicReference<JSONObject>()
+        val latch = CountDownLatch(1)
+        mainHandler.post {
+            try { result.set(readBrowserSnapshot()) } finally { latch.countDown() }
+        }
+        if (!latch.await(2, TimeUnit.SECONDS)) {
+            return JSONObject().put("ok", false).put("error", "accessibility_timeout")
+        }
+        return result.get() ?: JSONObject().put("ok", false).put("error", "snapshot_unavailable")
+    }
+
+    private fun readBrowserSnapshot(): JSONObject {
+        val root = rootInActiveWindow
+            ?: return JSONObject().put("ok", true).put("browserDetected", false).put("reason", "no_active_window")
+        try {
+            val packageName = root.packageName?.toString().orEmpty()
+            val response = JSONObject()
+                .put("ok", true)
+                .put("activePackage", packageName)
+                .put("browserDetected", packageName == CHROME_PACKAGE)
+                .put("capturedAtEpochMs", System.currentTimeMillis())
+
+            if (packageName != CHROME_PACKAGE) {
+                return response.put("origin", JSONObject.NULL).put("reason", "chrome_not_foreground")
+            }
+
+            val nodes = try {
+                root.findAccessibilityNodeInfosByViewId(CHROME_URL_BAR_ID).orEmpty()
+            } catch (_: Exception) { emptyList() }
+
+            try {
+                val raw = nodes.firstNotNullOfOrNull { node ->
+                    node.text?.toString()?.takeIf { it.isNotBlank() }
+                        ?: node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+                }
+                val origin = raw?.let(::safeOrigin)
+                response.put("origin", origin ?: JSONObject.NULL)
+                if (origin == null) response.put("reason", "address_bar_unavailable")
+                return response
+            } finally {
+                nodes.forEach(::safelyRecycle)
+            }
+        } finally {
+            safelyRecycle(root)
+        }
+    }
+
+    // Only the origin is returned. Paths, query strings, fragments and credentials are discarded.
+    private fun safeOrigin(raw: String): String? {
+        return try {
+            val candidate = if (raw.startsWith("https://", true) || raw.startsWith("http://", true)) raw else "https://$raw"
+            val uri = Uri.parse(candidate)
+            val scheme = uri.scheme?.lowercase()
+            val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
+            if (scheme !in setOf("http", "https") || !uri.userInfo.isNullOrEmpty()) return null
+            val defaultPort = (scheme == "https" && uri.port == 443) || (scheme == "http" && uri.port == 80)
+            "$scheme://$host" + if (uri.port > 0 && !defaultPort) ":${uri.port}" else ""
+        } catch (_: Exception) { null }
+    }
+
+    private fun safelyRecycle(node: AccessibilityNodeInfo) {
+        try { node.recycle() } catch (_: Exception) { }
+    }
 
     override fun onDestroy() {
         if (instance === this) instance = null
@@ -22,8 +98,9 @@ class BridgeAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        @Volatile
-        var instance: BridgeAccessibilityService? = null
+        private const val CHROME_PACKAGE = "com.android.chrome"
+        private const val CHROME_URL_BAR_ID = "com.android.chrome:id/url_bar"
+        @Volatile var instance: BridgeAccessibilityService? = null
             private set
     }
 }
