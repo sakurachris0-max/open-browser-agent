@@ -29,7 +29,7 @@ class BridgeServerService : Service() {
             startForeground(NOTIFICATION_ID, buildNotification())
             try {
                 server = BridgeHttpServer(applicationContext, token).also {
-                    it.start(SOCKET_READ_TIMEOUT, false)
+                    it.start(10_000, false)
                 }
             } catch (_: Exception) {
                 server?.stop()
