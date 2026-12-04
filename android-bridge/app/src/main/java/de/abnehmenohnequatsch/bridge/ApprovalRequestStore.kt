@@ -32,9 +32,7 @@ object ApprovalRequestStore {
         prune()
         val safeOrigin = canonicalOrigin(pageUrl) ?: return null
         if (action !in setOf("click", "fill") ||
-            target.value.isBlank() ||
-            (target.kind == NativeTargetDescriptor.Kind.VIEW_ID && target.value.length > 200) ||
-            (target.kind != NativeTargetDescriptor.Kind.VIEW_ID && target.value.length > 500) ||
+            !target.isValid() ||
             runCatching { UUID.fromString(browserSessionId) }.isFailure ||
             (action == "fill" && (value == null || value.length > 20_000)) ||
             (action == "click" && value != null) ||
