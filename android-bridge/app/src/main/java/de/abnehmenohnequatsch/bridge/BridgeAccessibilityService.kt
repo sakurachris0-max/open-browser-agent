@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityEvent
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -59,6 +60,24 @@ class BridgeAccessibilityService : AccessibilityService() {
             } catch (_: Exception) { emptyList() }
 
             try {
+                val diagnostics = JSONArray()
+                nodes.forEach { node ->
+                    val text = node.text?.toString()
+                    val description = node.contentDescription?.toString()
+                    diagnostics.put(JSONObject()
+                        .put("className", node.className?.toString() ?: JSONObject.NULL)
+                        .put("viewId", node.viewIdResourceName ?: JSONObject.NULL)
+                        .put("textLength", text?.length ?: 0)
+                        .put("textScheme", text?.let(::explicitScheme) ?: "absent")
+                        .put("textOrigin", text?.let(::safeOrigin) ?: JSONObject.NULL)
+                        .put("contentDescriptionLength", description?.length ?: 0)
+                        .put("contentDescriptionScheme", description?.let(::explicitScheme) ?: "absent")
+                        .put("contentDescriptionOrigin", description?.let(::safeOrigin) ?: JSONObject.NULL))
+                }
+                response.put("addressBarDiagnostics", JSONObject()
+                    .put("nodeCount", nodes.size)
+                    .put("candidates", diagnostics))
+
                 val raw = nodes.firstNotNullOfOrNull { node ->
                     node.text?.toString()?.takeIf { it.isNotBlank() }
                         ?: node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
@@ -75,18 +94,24 @@ class BridgeAccessibilityService : AccessibilityService() {
         }
     }
 
-    // Only the origin is returned. Paths, query strings, fragments and credentials are discarded.
+    // Diagnostic output contains only explicit scheme names, sanitized origins and lengths.
+    // Raw address-bar strings, paths, query strings, fragments and credentials are never returned.
+    private fun explicitScheme(raw: String): String =
+        when {
+            raw.startsWith("https://", true) -> "https"
+            raw.startsWith("http://", true) -> "http"
+            else -> "absent"
+        }
+
     private fun safeOrigin(raw: String): String? {
         return try {
-            // Chrome may hide the scheme in its collapsed omnibox. Never infer HTTPS:
-            // an inferred scheme could authorize an action against the wrong origin.
-            if (!raw.startsWith("https://", true) && !raw.startsWith("http://", true)) return null
+            if (explicitScheme(raw) == "absent") return null
             val uri = Uri.parse(raw)
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
             if (scheme !in setOf("http", "https") || !uri.userInfo.isNullOrEmpty()) return null
             val defaultPort = (scheme == "https" && uri.port == 443) || (scheme == "http" && uri.port == 80)
-            "$scheme://$host" + if (uri.port > 0 && !defaultPort) ":${uri.port}" else ""
+            "$" + "{scheme}://" + "$" + "{host}" + if (uri.port > 0 && !defaultPort) ":" + uri.port else ""
         } catch (_: Exception) { null }
     }
 
