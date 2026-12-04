@@ -7,7 +7,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
-import { clearApprovalRequests, consumeApprovalRequest } from "./approval.js";
+import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
 import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
 import { requestNativeApproval } from "./native-approval.js";
 
@@ -141,7 +141,7 @@ server.registerTool("browser_status", {
 }));
 
 server.registerTool("browser_approve_action", {
-  description: "Disabled fail-closed: no independent human confirmation channel is configured. This tool cannot authorize browser actions.",
+  description: "Request explicit one-time human confirmation in the native Android Bridge app before authorizing one exact click or fill action. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
   inputSchema: {
     action: z.enum(["click", "fill"]),
     selector: z.string().min(1).max(1000),
