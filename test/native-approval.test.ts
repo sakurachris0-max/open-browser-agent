@@ -16,13 +16,13 @@ test("native approval waits for the Android user decision and binds the exact ac
     return new Response(JSON.stringify({ status: "approved", browserSessionId: "browser-session" }), { status: 200 });
   };
 
-  await requestNativeApproval("fill", "#email", "person@example.com", "https://example.com/form", "browser-session", token, fakeFetch);
+  await requestNativeApproval("fill", { text: "Email" }, "person@example.com", "https://example.com/form", "browser-session", token, fakeFetch);
   assert.equal(calls.length, 2);
   assert.equal(calls[0]?.url, "http://127.0.0.1:8765/approval-request");
   assert.equal(calls[0]?.init?.headers && (calls[0].init.headers as Record<string, string>).Authorization, "Bearer bridge-secret");
   const payload = JSON.parse(String(calls[0]?.init?.body));
   assert.deepEqual(payload, {
-    action: "fill", selector: "#email", value: "person@example.com",
+    action: "fill", text: "Email", value: "person@example.com",
     pageUrl: "https://example.com", browserSessionId: "browser-session"
   });
   assert.equal(calls[1]?.url, `http://127.0.0.1:8765/approval-request/${requestId}`);
@@ -34,7 +34,7 @@ test("native approval rejects an explicit user denial", async () => {
     return new Response(JSON.stringify({ status: "denied", browserSessionId: "browser-session" }), { status: 200 });
   };
   await assert.rejects(
-    requestNativeApproval("click", "#submit", undefined, "https://example.com", "browser-session", token, fakeFetch),
+    requestNativeApproval("click", { viewId: "com.example:id/submit" }, undefined, "https://example.com", "browser-session", token, fakeFetch),
     /user denied/
   );
 });
@@ -74,7 +74,7 @@ test("native approval rejects a result from another browser session", async () =
 test("native approval rejects an oversized UTF-8 payload before contacting Android", async () => {
   let called = false;
   await assert.rejects(
-    requestNativeApproval("fill", "#message", "😀".repeat(17_000), "https://example.com", "browser-session", token, async () => {
+    requestNativeApproval("fill", { text: "Message" }, "😀".repeat(17_000), "https://example.com", "browser-session", token, async () => {
       called = true;
       throw new Error("fetch must not be called");
     }),
