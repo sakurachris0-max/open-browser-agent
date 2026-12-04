@@ -15,6 +15,10 @@ The app exposes an HTTP API on `127.0.0.1:8765` only. Do not bind it to `0.0.0.0
 - `GET /approval-request/{id}`: requires the Bearer token and no browser Origin. Returns `pending`, `approved`, `denied`, or `expired`. An approved/denied result is consumed by the first status read.
 - `OPTIONS /cloud-session` and `/cloud-session/clear`: allow only the exact GitHub Pages origin and the required Authorization/Content-Type headers, including Private Network Access preflight.
 
+## Topology limitation
+
+The Bridge binds to loopback only. A local MCP process can reach it only when that process runs on the same Android device. A desktop MCP process cannot use the phone's `127.0.0.1`; this repository does not currently configure a secure remote tunnel. Also, Playwright's local Chromium browser path is not supported by the current Android/Termux setup. The approval protocol is therefore not yet an end-to-end Android browser-control workflow. Do not treat it as production-ready until an Android Accessibility browser adapter or a separately secured remote Bridge transport is implemented and tested.
+
 ## Local verification on Android
 
 Keep the Bridge app running and use Termux:
