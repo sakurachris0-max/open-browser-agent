@@ -20,8 +20,16 @@ class BridgeAccessibilityService : AccessibilityService() {
         instance = this
     }
 
+    @Volatile private var observedBrowserOrigin: String? = null
+    @Volatile private var observedBrowserSessionId: String? = null
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Switching away from Chrome invalidates the foreground browser session.
         // No page text or AccessibilityNodeInfo objects are cached.
+        if (event?.packageName?.toString() != CHROME_PACKAGE) {
+            observedBrowserOrigin = null
+            observedBrowserSessionId = null
+        }
     }
 
     override fun onInterrupt() = Unit
@@ -40,9 +48,25 @@ class BridgeAccessibilityService : AccessibilityService() {
         return result.get() ?: JSONObject().put("ok", false).put("error", "snapshot_unavailable")
     }
 
-    /** Execute a previously approved, session-bound native browser action. */
-    fun executeApproved(request: BridgeApproval, activeSessionId: String): JSONObject =
-        NativeAccessibilityExecutor.execute(this, request, activeSessionId)
+    /**
+     * Execute on the Accessibility service thread. AccessibilityNodeInfo access
+     * and action dispatch stay on the same thread, rather than NanoHTTPD's worker.
+     */
+    fun executeApproved(request: BridgeApproval): JSONObject {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            return NativeAccessibilityExecutor.execute(this, request)
+        }
+        val result = AtomicReference<JSONObject>()
+        val latch = CountDownLatch(1)
+        mainHandler.post {
+            try { result.set(NativeAccessibilityExecutor.execute(this, request)) }
+            finally { latch.countDown() }
+        }
+        if (!latch.await(3, TimeUnit.SECONDS)) {
+            return JSONObject().put("ok", false).put("executed", false).put("error", "accessibility_execution_timeout")
+        }
+        return result.get() ?: JSONObject().put("ok", false).put("executed", false).put("error", "accessibility_execution_unavailable")
+    }
 
     private fun readBrowserSnapshot(): JSONObject {
         val root = rootInActiveWindow
@@ -56,7 +80,11 @@ class BridgeAccessibilityService : AccessibilityService() {
                 .put("capturedAtEpochMs", System.currentTimeMillis())
 
             if (packageName != CHROME_PACKAGE) {
-                return response.put("origin", JSONObject.NULL).put("reason", "chrome_not_foreground")
+                observedBrowserOrigin = null
+                observedBrowserSessionId = null
+                return response.put("origin", JSONObject.NULL)
+                    .put("browserSessionId", JSONObject.NULL)
+                    .put("reason", "chrome_not_foreground")
             }
 
             val nodes = try {
@@ -88,7 +116,15 @@ class BridgeAccessibilityService : AccessibilityService() {
                         ?: node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
                 }
                 val origin = raw?.let(::safeOrigin)
+                if (origin == null) {
+                    observedBrowserOrigin = null
+                    observedBrowserSessionId = null
+                } else if (observedBrowserOrigin != origin || observedBrowserSessionId == null) {
+                    observedBrowserOrigin = origin
+                    observedBrowserSessionId = java.util.UUID.randomUUID().toString()
+                }
                 response.put("origin", origin ?: JSONObject.NULL)
+                    .put("browserSessionId", observedBrowserSessionId ?: JSONObject.NULL)
                 if (origin == null) response.put("reason", "origin_unverified")
                 return response
             } finally {
