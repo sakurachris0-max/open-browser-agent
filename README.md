@@ -65,7 +65,7 @@ For development, run `npm run dev`.
 | `browser_screenshot` | Return a viewport screenshot |
 | `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace; click/fill steps require individual action permits |
 | `browser_status` | Inspect session status |
-| `browser_approve_action` | Disabled fail-closed until an independent human confirmation channel is configured |
+| `browser_approve_action` | Request a native Android confirmation before issuing a one-time action permit |
 | `cloud_browser_dispatch` | Dispatch a validated read-only task through the pinned Cloudflare Worker |
 | `cloud_browser_runs` | List recent cloud workflow runs through the authenticated Worker |
 | `browser_close` | Close browser while retaining its profile |
@@ -75,7 +75,7 @@ For development, run `npm run dev`.
 - `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 - `OBA_READ_ONLY`: set to `true` to block browser requests other than GET/HEAD. Defaults to `false` for backward compatibility. This is a network guard, not a complete approval system: GET requests and page-local clicks can still have side effects.
-- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable the interaction gate. Defaults to `false`. **Interactive actions remain fail-closed in this release** because the MCP server does not yet have an independent human confirmation channel. `browser_approve_action` deliberately returns an error and issues no permit; a model/client cannot approve its own action. Do not treat the old one-time permit mechanism as human consent.
+- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable click/fill tools. Defaults to `false`. Every action additionally requires `browser_approve_action`, which sends the exact action, page URL, selector and (for fill) value to the authenticated Android Bridge. The Bridge displays a private notification; the user must open the native app and tap **Einmalig freigeben**. The resulting permit is one-time, short-lived and bound to the exact action, selector, value and browser session. Without the Bridge token, notification permission or a user tap, the operation fails closed.
 
 
 - `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.
@@ -83,7 +83,7 @@ For development, run `npm run dev`.
 - `OBA_CLOUD_SESSION`: optional direct session override for controlled environments; never store it in source control or logs.
 - `OBA_CLOUD_DISPATCH_URL`: optional override accepted only when it exactly matches the pinned Worker host; arbitrary hosts are rejected.
 
-Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its click/fill tools are currently fail-closed because independent human confirmation is not yet implemented. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
+Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its click/fill tools require `OBA_ALLOW_INTERACTIONS=true`, a live authenticated Android Bridge and a separate native confirmation for every action. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
 
 ## Mobile control dashboard
@@ -118,7 +118,7 @@ REA is a separate reverse-engineering tool and is not required by this browser a
 
 1. Multi-tab and named-session support.
 2. Search and structured extraction adapters.
-3. An independent human confirmation channel for sensitive actions, followed by an append-only audit log. Until that is implemented, browser click/fill actions remain disabled.
+3. An append-only audit log for native user approvals, plus device-level testing of Android notification delivery and expiry behavior.
 4. Cancellation and richer per-step progress events.
 5. Expanded browser and MCP integration tests.
 
