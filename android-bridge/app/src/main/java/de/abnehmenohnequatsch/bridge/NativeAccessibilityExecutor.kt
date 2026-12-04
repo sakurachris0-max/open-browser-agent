@@ -79,7 +79,8 @@ object NativeAccessibilityExecutor {
                         text = node.text?.toString(),
                         contentDescription = node.contentDescription?.toString(),
                         enabled = node.isEnabled,
-                        editable = node.isEditable
+                        editable = node.isEditable,
+                        clickable = node.isClickable
                     )
                     val matches = when (request.target.kind) {
                         NativeTargetDescriptor.Kind.VIEW_ID -> candidate.viewId == request.target.value
