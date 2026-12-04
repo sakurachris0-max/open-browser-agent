@@ -23,7 +23,7 @@ test("native approval waits for the Android user decision and binds the exact ac
   const payload = JSON.parse(String(calls[0]?.init?.body));
   assert.deepEqual(payload, {
     action: "fill", selector: "#email", value: "person@example.com",
-    pageUrl: "https://example.com/form", browserSessionId: "browser-session"
+    pageUrl: "https://example.com", browserSessionId: "browser-session"
   });
   assert.equal(calls[1]?.url, `http://127.0.0.1:8765/approval-request/${requestId}`);
 });
