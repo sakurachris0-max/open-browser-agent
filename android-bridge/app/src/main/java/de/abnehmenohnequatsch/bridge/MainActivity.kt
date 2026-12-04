@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(TextView(this).apply { text = "Sitzungs-Bearer-Token (vertraulich):"; setPadding(0, 20, 0, 8) })
         token = TextView(this).apply { text = "Noch kein Token"; setTextIsSelectable(true); textSize = 12f }
         root.addView(token)
-        root.addView(TextView(this).apply { text = "Nur localhost: 127.0.0.1:8765. Alle Endpunkte außer /ping verlangen den Bearer-Token. Die mobile Dashboard-Seite kann mit diesem Token eine kurzlebige GitHub-Sitzung an /cloud-session übertragen. Der MCP-Prozess liest sie lokal über GET /cloud-session. Sitzung bleibt nur im Arbeitsspeicher und läuft nach 10 Minuten ab. Kein Cloudflare Tunnel erforderlich."; textSize = 13f; setPadding(0, 20, 0, 0) })
+        root.addView(TextView(this).apply { text = "Nur localhost: 127.0.0.1:8765. Alle Endpunkte außer /ping verlangen den Bearer-Token. Die mobile Dashboard-Seite kann mit diesem Token eine kurzlebige GitHub-Sitzung an /cloud-session übertragen. Browser-Aktionen benötigen zusätzlich eine Android-Benachrichtigung und eine manuelle Einmal-Freigabe. Der MCP-Prozess liest sie lokal über GET /cloud-session. Sitzung bleibt nur im Arbeitsspeicher und läuft nach 10 Minuten ab. Kein Cloudflare Tunnel erforderlich."; textSize = 13f; setPadding(0, 20, 0, 0) })
         setContentView(root)
         ensureNotificationPermission()
         handleApprovalIntent(intent)
@@ -61,13 +61,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val details = buildString {
-            append("Website: ").append(request.pageUrl).append("\\n\\n")
-            append("Aktion: ").append(request.action.uppercase()).append("\\n")
+            append("Website: ").append(request.pageUrl).append("\n\n")
+            append("Aktion: ").append(request.action.uppercase()).append("\n")
             append("Element: ").append(request.selector)
             if (request.action == "fill") {
-                append("\\n\\nEinzutragender Inhalt:\\n").append(request.value.orEmpty())
+                append("\n\nEinzutragender Inhalt:\n").append(request.value.orEmpty())
             }
-            append("\\n\\nDie Freigabe gilt nur für diese eine Aktion und diese Browser-Sitzung.")
+            append("\n\nDie Freigabe gilt nur für diese eine Aktion und diese Browser-Sitzung.")
         }
         AlertDialog.Builder(this)
             .setTitle("Browser-Aktion prüfen")
