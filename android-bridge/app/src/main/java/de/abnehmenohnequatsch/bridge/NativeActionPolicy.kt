@@ -12,7 +12,8 @@ data class NativeTargetCandidate(
     val text: String? = null,
     val contentDescription: String? = null,
     val enabled: Boolean,
-    val editable: Boolean
+    val editable: Boolean,
+    val clickable: Boolean = true
 )
 
 object NativeActionPolicy {
@@ -22,6 +23,7 @@ object NativeActionPolicy {
         NO_MATCH,
         AMBIGUOUS_MATCH,
         TARGET_DISABLED,
+        TARGET_NOT_CLICKABLE,
         TARGET_NOT_EDITABLE
     }
 
@@ -53,6 +55,9 @@ object NativeActionPolicy {
 
         val target = matches.single()
         if (!target.enabled) return Decision.Rejected(Rejection.TARGET_DISABLED)
+        if (action == Action.CLICK && !target.clickable) {
+            return Decision.Rejected(Rejection.TARGET_NOT_CLICKABLE)
+        }
         if (action == Action.FILL && !target.editable) {
             return Decision.Rejected(Rejection.TARGET_NOT_EDITABLE)
         }

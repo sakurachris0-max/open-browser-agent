@@ -11,8 +11,9 @@ class NativeActionPolicyTest {
     private fun candidate(
         text: String = "Continue",
         enabled: Boolean = true,
-        editable: Boolean = false
-    ) = NativeTargetCandidate(text = text, enabled = enabled, editable = editable)
+        editable: Boolean = false,
+        clickable: Boolean = true
+    ) = NativeTargetCandidate(text = text, enabled = enabled, editable = editable, clickable = clickable)
 
     @Test
     fun acceptsExactlyOneEnabledClickTarget() {
@@ -53,6 +54,17 @@ class NativeActionPolicyTest {
         )
         assertEquals(
             NativeActionPolicy.Rejection.TARGET_DISABLED,
+            (result as NativeActionPolicy.Decision.Rejected).reason
+        )
+    }
+
+    @Test
+    fun clickRequiresAnExplicitlyClickableTarget() {
+        val result = NativeActionPolicy.evaluate(
+            NativeActionPolicy.Action.CLICK, descriptor, listOf(candidate(clickable = false))
+        )
+        assertEquals(
+            NativeActionPolicy.Rejection.TARGET_NOT_CLICKABLE,
             (result as NativeActionPolicy.Decision.Rejected).reason
         )
     }

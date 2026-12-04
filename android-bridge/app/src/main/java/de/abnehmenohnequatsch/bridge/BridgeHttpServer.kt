@@ -43,6 +43,8 @@ class BridgeHttpServer(
             session.uri == "/cloud-session" && session.method == Method.GET -> readCloudSession(session)
             session.uri == "/cloud-session/clear" && session.method == Method.POST -> clearCloudSession(session)
             session.uri == "/approval-request" && session.method == Method.POST -> createApprovalRequest(session)
+            session.uri.startsWith("/approval-request/") && session.uri.endsWith("/execute") && session.method == Method.POST ->
+                executeApprovedRequest(session)
             session.uri.startsWith("/approval-request/") && session.method == Method.GET -> approvalRequestStatus(session)
             else -> json(Response.Status.NOT_FOUND, JSONObject().put("error", "not_found"))
         }
@@ -192,6 +194,45 @@ class BridgeHttpServer(
         val result = ApprovalRequestStore.readStatus(id)
         return json(Response.Status.OK, JSONObject().put("status", result.status)
             .put("browserSessionId", result.browserSessionId))
+    }
+
+    /**
+     * Consume and execute an approved request exactly once. The request body
+     * carries only the original session id; action, target and value are read
+     * from the immutable in-memory approval record, never from this call.
+     */
+    private fun executeApprovedRequest(session: IHTTPSession): Response {
+        if (!session.headers["origin"].isNullOrBlank()) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "local_process_only"))
+        }
+        if (!(session.headers["content-type"] ?: "").lowercase().contains("application/json")) {
+            return json(Response.Status.UNSUPPORTED_MEDIA_TYPE, JSONObject().put("error", "application_json_required"))
+        }
+        val length = session.headers["content-length"]?.toLongOrNull() ?: 0L
+        if (length !in 1..1024) return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_body_size"))
+        val accessibility = BridgeAccessibilityService.instance
+            ?: return json(Response.Status.SERVICE_UNAVAILABLE, JSONObject().put("error", "accessibility_not_connected"))
+        val id = session.uri.removePrefix("/approval-request/").removeSuffix("/execute")
+        if (!Regex("^[0-9a-fA-F-]{36}$").matches(id)) {
+            return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_request_id"))
+        }
+        return try {
+            val files = HashMap<String, String>()
+            session.parseBody(files)
+            val raw = files["postData"] ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "missing_body"))
+            val body = JSONObject(raw)
+            if (body.length() != 1 || !body.has("browserSessionId") || body.opt("browserSessionId") !is String) {
+                return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_execution_request"))
+            }
+            val browserSessionId = body.optString("browserSessionId")
+            val request = ApprovalRequestStore.consumeApproved(id, browserSessionId)
+                ?: return json(Response.Status.CONFLICT, JSONObject().put("error", "approval_not_approved_or_expired"))
+            val result = accessibility.executeApproved(request)
+            val status = if (result.optBoolean("executed", false)) Response.Status.OK else Response.Status.CONFLICT
+            json(status, result)
+        } catch (_: Exception) {
+            json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_execution_request"))
+        }
     }
 
     private fun handleOpen(session: IHTTPSession): Response {

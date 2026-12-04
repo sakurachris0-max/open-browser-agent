@@ -80,15 +80,20 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Ablehnen") { _, _ ->
                 ApprovalRequestStore.decide(id, false)
                 ApprovalNotifier.cancel(this, id)
+                moveTaskToBack(true)
             }
             .setPositiveButton("Einmalig freigeben") { _, _ ->
                 val accepted = ApprovalRequestStore.decide(id, true)
                 ApprovalNotifier.cancel(this, id)
                 Toast.makeText(this, if (accepted) "Einmalige Freigabe erteilt." else "Anfrage abgelaufen.", Toast.LENGTH_LONG).show()
+                // Return to Chrome so the approved action is checked and executed
+                // against the same foreground browser session.
+                moveTaskToBack(true)
             }
             .setOnCancelListener {
                 ApprovalRequestStore.decide(id, false)
                 ApprovalNotifier.cancel(this, id)
+                moveTaskToBack(true)
             }
             .show()
     }

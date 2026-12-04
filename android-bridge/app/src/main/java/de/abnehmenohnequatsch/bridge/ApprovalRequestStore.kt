@@ -86,8 +86,22 @@ object ApprovalRequestStore {
         prune()
         val request = requests[id] ?: return ApprovalStatus("expired", null)
         val result = ApprovalStatus(request.status, request.browserSessionId)
-        if (request.status == "approved" || request.status == "denied") requests.remove(id)
+        if (request.status == "denied") requests.remove(id)
         return result
+    }
+
+    /**
+     * Consume an approved request exactly once, and only for the browser session
+     * that originally requested it. Pending, denied, expired and mismatched
+     * requests are never returned to the executor.
+     */
+    @Synchronized
+    fun consumeApproved(id: String, browserSessionId: String): BridgeApproval? {
+        prune()
+        val request = requests[id] ?: return null
+        if (request.status != "approved" || request.browserSessionId != browserSessionId) return null
+        requests.remove(id)
+        return request.copy()
     }
 
     @Synchronized

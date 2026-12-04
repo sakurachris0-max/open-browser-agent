@@ -65,7 +65,8 @@ For development, run `npm run dev`.
 | `browser_screenshot` | Return a viewport screenshot |
 | `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace; click/fill steps require individual action permits |
 | `browser_status` | Inspect session status |
-| `browser_approve_action` | Request a native Android confirmation before issuing a one-time action permit |
+| `browser_approve_action` | Request a native Android confirmation only; does not execute the action |
+| `browser_native_action` | Verify foreground Chrome, request one-time Android confirmation, then execute one exact Accessibility target |
 | `cloud_browser_dispatch` | Dispatch a validated read-only task through the pinned Cloudflare Worker |
 | `cloud_browser_runs` | List recent cloud workflow runs through the authenticated Worker |
 | `browser_close` | Close browser while retaining its profile |
@@ -75,7 +76,7 @@ For development, run `npm run dev`.
 - `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 - `OBA_READ_ONLY`: set to `true` to block browser requests other than GET/HEAD. Defaults to `false` for backward compatibility. This is a network guard, not a complete approval system: GET requests and page-local clicks can still have side effects.
-- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable click/fill tools. Defaults to `false`. Every action additionally requires `browser_approve_action`, which sends the exact action, page URL, selector and (for fill) value to the authenticated Android Bridge. The Bridge displays a private notification; the user must open the native app and tap **Einmalig freigeben**. The resulting permit is one-time, short-lived and bound to the exact action, selector, value and browser session. Without the Bridge token, notification permission or a user tap, the operation fails closed.
+- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable interaction tools. Defaults to `false`. The Android-specific `browser_native_action` tool accepts one exact Accessibility target (`viewId`, `text` or `contentDescription`), verifies that Chrome is foreground and its HTTP(S) origin is explicit, and obtains a browser-session id issued by the Android Bridge (not the unrelated Playwright session). The approval screen shows the exact action, target, website and fill value. After approval, the Bridge returns to Chrome; only then does it re-check the foreground package, origin, device-issued browser-session id, action, target and fill value, resolve exactly one visible target in a bounded Accessibility-tree scan, and execute one click or text replacement. Missing, ambiguous, disabled, non-editable, stale or mismatched targets fail closed. The action and fill value are not returned in execution results or logs. This requires `OBA_ANDROID_BRIDGE_TOKEN`, Bridge notification permission, an active Accessibility service and the user's tap on **Einmalig freigeben**. The separate `browser_approve_action` tool is approval-only; it does not execute an action.
 
 
 - `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.
@@ -86,9 +87,21 @@ For development, run `npm run dev`.
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its click/fill tools require `OBA_ALLOW_INTERACTIONS=true`, a live authenticated Android Bridge and a separate native confirmation for every action. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
 
-## Android Bridge topology limitation
+## Android Bridge topology and native browser actions
 
-The Android Bridge listens on `127.0.0.1:8765` only. The MCP process must therefore run on the same Android device; from a PC, `127.0.0.1` refers to that PC, not the phone. No remote tunnel is configured. In addition, the local Playwright browser path is not supported on Android/Termux in the current setup. The native approval handshake is implemented and tested at the protocol/unit level, but it is **not yet a complete end-to-end Android browser-control solution**. The next viable milestone is an Android Accessibility-based browser adapter or a separately secured remote Bridge transport.
+The Android Bridge listens on `127.0.0.1:8765` only. The MCP process must therefore run on the same Android device; from a PC, `127.0.0.1` refers to that PC, not the phone. No remote tunnel is configured. The local Playwright browser path is not supported on Android/Termux in the current setup.
+
+For Android/Termux, use the separate Playwright-free MCP entry point after installing dependencies and building:
+
+```bash
+npm install
+npm run build
+OBA_ALLOW_INTERACTIONS=true OBA_ANDROID_BRIDGE_TOKEN="YOUR_LOCAL_BRIDGE_TOKEN" npm run start:android
+```
+
+Configure your MCP client to launch `node /absolute/path/to/open-browser-agent/dist/native-server.js` on the same Android device. The native entry point does not import Playwright, so it avoids Playwright's unsupported Android browser-launch path. Keep the Bridge token private; do not put it in source control or screenshots. The Android Bridge must already be running on `127.0.0.1:8765`. The current side-by-side debug variant uses package id `de.abnehmenohnequatsch.bridge.debug.native`, so it can be installed without replacing the earlier `de.abnehmenohnequatsch.bridge.debug` app. CI persists its debug signing key so subsequent builds of this variant remain update-compatible.
+
+For Android, use `browser_native_action`: it targets the foreground Chrome Accessibility tree directly and does not launch Playwright. It supports only one exact, visible target selected by `viewId`, exact text, or exact content description. The tree scan is bounded to 600 nodes and 20 levels; if the scan is truncated, the action is rejected rather than guessing. The Bridge never returns page text or target values in its execution response. Chrome must expose a verified HTTP(S) origin and a Bridge-issued foreground session id; if either is unavailable or changes before execution, the action is rejected. Each action requires a fresh native confirmation and is consumed once. This is an initial native execution path, not a general-purpose DOM automation engine: CSS selectors, XPath, coordinates, multi-step workflows and arbitrary browser scripting are not supported by this Android tool.
 
 ## Mobile control dashboard
 
