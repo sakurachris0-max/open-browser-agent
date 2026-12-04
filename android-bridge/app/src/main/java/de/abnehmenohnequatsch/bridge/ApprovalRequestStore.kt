@@ -1,6 +1,5 @@
 package de.abnehmenohnequatsch.bridge
 
-import android.os.SystemClock
 import java.util.UUID
 
 data class BridgeApproval(
@@ -28,7 +27,7 @@ object ApprovalRequestStore {
             (action == "click" && value != null) || requests.values.count { it.status == "pending" } >= MAX_PENDING) return null
         val request = BridgeApproval(
             UUID.randomUUID().toString(), action, selector, value, pageUrl, browserSessionId,
-            SystemClock.elapsedRealtime() + TTL_MS
+            (System.nanoTime() / 1_000_000L) + TTL_MS
         )
         requests[request.id] = request
         return request
