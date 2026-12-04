@@ -79,7 +79,8 @@ For development, run `npm run dev`.
 
 
 - `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.
-- `OBA_ANDROID_BRIDGE_TOKEN`: preferred on Android; the local MCP process uses this Bridge bearer token to retrieve the encrypted OAuth session from `127.0.0.1:8765` at request time.\n- `OBA_CLOUD_SESSION`: optional direct session override for controlled environments; never store it in source control or logs.
+- `OBA_ANDROID_BRIDGE_TOKEN`: preferred on Android; the local MCP process uses this Bridge bearer token to retrieve the encrypted OAuth session from `127.0.0.1:8765` at request time.
+- `OBA_CLOUD_SESSION`: optional direct session override for controlled environments; never store it in source control or logs.
 - `OBA_CLOUD_DISPATCH_URL`: optional override accepted only when it exactly matches the pinned Worker host; arbitrary hosts are rejected.
 
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
