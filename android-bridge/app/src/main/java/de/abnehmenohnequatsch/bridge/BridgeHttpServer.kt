@@ -227,7 +227,7 @@ class BridgeHttpServer(
             val browserSessionId = body.optString("browserSessionId")
             val request = ApprovalRequestStore.consumeApproved(id, browserSessionId)
                 ?: return json(Response.Status.CONFLICT, JSONObject().put("error", "approval_not_approved_or_expired"))
-            val result = accessibility.executeApproved(request, browserSessionId)
+            val result = accessibility.executeApproved(request)
             val status = if (result.optBoolean("executed", false)) Response.Status.OK else Response.Status.CONFLICT
             json(status, result)
         } catch (_: Exception) {
