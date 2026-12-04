@@ -71,6 +71,27 @@ test("native action verifies Chrome, obtains approval, then executes the stored 
   assert.deepEqual(executionBody, { browserSessionId: sessionId });
 });
 
+test("native action fails closed when Bridge does not issue a Chrome session id", async () => {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  await assert.rejects(
+    executeNativeAction(
+      "click", { text: "Continue" }, undefined, token,
+      fakeBridgeFetch({
+        calls,
+        browser: {
+          ok: true,
+          browserDetected: true,
+          activePackage: "com.android.chrome",
+          origin: "https://example.com",
+          browserSessionId: null
+        }
+      })
+    ),
+    /did not provide a valid foreground Chrome session id/
+  );
+  assert.equal(calls.length, 1, "No approval request may be sent without a device-issued session id");
+});
+
 test("native action fails closed when Chrome is not foreground", async () => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   await assert.rejects(
