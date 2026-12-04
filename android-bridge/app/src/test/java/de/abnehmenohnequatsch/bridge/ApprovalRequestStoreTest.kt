@@ -29,6 +29,12 @@ class ApprovalRequestStoreTest {
         val result = ApprovalRequestStore.readStatus(request.id)
         assertEquals("approved", result.status)
         assertEquals(session, result.browserSessionId)
+        assertNull(ApprovalRequestStore.consumeApproved(request.id, "33333333-4444-4555-8666-777777777777"))
+        val consumed = ApprovalRequestStore.consumeApproved(request.id, session)
+        assertNotNull(consumed)
+        assertEquals(request.id, consumed?.id)
+        assertEquals("approved", consumed?.status)
+        assertNull(ApprovalRequestStore.consumeApproved(request.id, session))
         assertEquals("expired", ApprovalRequestStore.readStatus(request.id).status)
     }
 
