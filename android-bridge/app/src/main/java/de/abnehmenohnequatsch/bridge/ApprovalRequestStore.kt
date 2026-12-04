@@ -24,7 +24,7 @@ object ApprovalRequestStore {
     fun create(action: String, selector: String, value: String?, pageUrl: String, browserSessionId: String): BridgeApproval? {
         prune()
         if (action !in setOf("click", "fill") || selector.isBlank() || selector.length > 1000 ||
-            pageUrl.length > 2048 || browserSessionId.isBlank() ||
+            pageUrl.length > 2048 || runCatching { UUID.fromString(browserSessionId) }.isFailure ||
             (action == "fill" && (value == null || value.length > 20_000)) ||
             (action == "click" && value != null) || requests.values.count { it.status == "pending" } >= MAX_PENDING) return null
         val request = BridgeApproval(
