@@ -13,7 +13,7 @@ test("native approval waits for the Android user decision and binds the exact ac
     if (url.endsWith("/approval-request") && init?.method === "POST") {
       return new Response(JSON.stringify({ ok: true, requestId }), { status: 202 });
     }
-    return new Response(JSON.stringify({ status: "approved" }), { status: 200 });
+    return new Response(JSON.stringify({ status: "approved", browserSessionId: "browser-session" }), { status: 200 });
   };
 
   await requestNativeApproval("fill", "#email", "person@example.com", "https://example.com/form", "browser-session", token, fakeFetch);
@@ -31,7 +31,7 @@ test("native approval waits for the Android user decision and binds the exact ac
 test("native approval rejects an explicit user denial", async () => {
   const fakeFetch: typeof fetch = async (input, init) => {
     if (init?.method === "POST") return new Response(JSON.stringify({ ok: true, requestId }), { status: 202 });
-    return new Response(JSON.stringify({ status: "denied" }), { status: 200 });
+    return new Response(JSON.stringify({ status: "denied", browserSessionId: "browser-session" }), { status: 200 });
   };
   await assert.rejects(
     requestNativeApproval("click", "#submit", undefined, "https://example.com", "browser-session", token, fakeFetch),
