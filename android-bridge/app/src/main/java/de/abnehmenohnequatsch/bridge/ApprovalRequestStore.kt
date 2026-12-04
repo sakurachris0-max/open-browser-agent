@@ -1,0 +1,66 @@
+package de.abnehmenohnequatsch.bridge
+
+import android.os.SystemClock
+import java.util.UUID
+
+data class BridgeApproval(
+    val id: String,
+    val action: String,
+    val selector: String,
+    val value: String?,
+    val pageUrl: String,
+    val browserSessionId: String,
+    val expiresAtElapsedMs: Long,
+    var status: String = "pending"
+)
+
+object ApprovalRequestStore {
+    private const val TTL_MS = 30_000L
+    private const val MAX_PENDING = 20
+    private val requests = linkedMapOf<String, BridgeApproval>()
+
+    @Synchronized
+    fun create(action: String, selector: String, value: String?, pageUrl: String, browserSessionId: String): BridgeApproval? {
+        prune()
+        if (action !in setOf("click", "fill") || selector.isBlank() || selector.length > 1000 ||
+            pageUrl.length > 2048 || browserSessionId.isBlank() ||
+            (action == "fill" && (value == null || value.length > 20_000)) ||
+            (action == "click" && value != null) || requests.values.count { it.status == "pending" } >= MAX_PENDING) return null
+        val request = BridgeApproval(
+            UUID.randomUUID().toString(), action, selector, value, pageUrl, browserSessionId,
+            SystemClock.elapsedRealtime() + TTL_MS
+        )
+        requests[request.id] = request
+        return request
+    }
+
+    @Synchronized
+    fun decide(id: String, approve: Boolean): Boolean {
+        prune()
+        val request = requests[id] ?: return false
+        if (request.status != "pending") return false
+        request.status = if (approve) "approved" else "denied"
+        return true
+    }
+
+    @Synchronized
+    fun readStatus(id: String): String {
+        prune()
+        val request = requests[id] ?: return "expired"
+        val status = request.status
+        if (status == "approved" || status == "denied") requests.remove(id)
+        return status
+    }
+
+    @Synchronized
+    fun clear() { requests.clear() }
+
+    private fun prune() {
+        val now = SystemClock.elapsedRealtime()
+        val iterator = requests.iterator()
+        while (iterator.hasNext()) {
+            val item = iterator.next().value
+            if (item.expiresAtElapsedMs <= now) iterator.remove()
+        }
+    }
+}
