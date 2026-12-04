@@ -2,7 +2,7 @@ name: Android Bridge Build
 on:
   workflow_dispatch:
   push:
-    branches: [feature/android-bridge-mvp]
+    branches: [main, feature/android-bridge-mvp, repair/dec-04-2026-ci-validation]
     paths:
       - 'android-bridge/**'
       - '.github/workflows/android-bridge-build.yml'
@@ -24,8 +24,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Assemble debug APK
-        run: gradle -p android-bridge --no-daemon :app:assembleDebug
+      - name: Run Android Bridge unit tests and assemble debug APK
+        run: gradle -p android-bridge --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
