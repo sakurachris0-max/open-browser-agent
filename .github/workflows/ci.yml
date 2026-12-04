@@ -2,7 +2,7 @@ name: CI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feat/**', 'repair/**']
   pull_request:
     branches: [main]
 
@@ -56,7 +56,7 @@ jobs:
       - run: node scripts/dashboard-smoke-test.mjs
       - run: node --check scripts/cloud-browser-run.mjs
       - name: Verify live GitHub OAuth configuration
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           APP_CLIENT_ID: Iv23liJRT2cMQT0GoUJT
           WORKER_URL: https://open-browser-agent-dispatch.sakurachris0-max.workers.dev

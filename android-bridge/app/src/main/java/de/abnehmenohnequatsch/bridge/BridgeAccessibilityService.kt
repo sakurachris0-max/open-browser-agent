@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityEvent
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -59,13 +60,32 @@ class BridgeAccessibilityService : AccessibilityService() {
             } catch (_: Exception) { emptyList() }
 
             try {
+                val diagnostics = JSONArray()
+                nodes.forEach { node ->
+                    val text = node.text?.toString()
+                    val description = node.contentDescription?.toString()
+                    diagnostics.put(JSONObject()
+                        .put("className", node.className?.toString() ?: JSONObject.NULL)
+                        .put("viewId", node.viewIdResourceName ?: JSONObject.NULL)
+                        .put("textLength", text?.length ?: 0)
+                        .put("textScheme", text?.let(::explicitScheme) ?: "absent")
+                        .put("textOrigin", text?.let(::safeOrigin) ?: JSONObject.NULL)
+                        .put("contentDescriptionLength", description?.length ?: 0)
+                        .put("contentDescriptionScheme", description?.let(::explicitScheme) ?: "absent")
+                        .put("contentDescriptionOrigin", description?.let(::safeOrigin) ?: JSONObject.NULL))
+                }
+                response.put("addressBarDiagnostics", JSONObject()
+                    .put("nodeCount", nodes.size)
+                    .put("candidates", diagnostics))
+                response.put("chromeToolbarDiagnostics", inspectChromeToolbar(root))
+
                 val raw = nodes.firstNotNullOfOrNull { node ->
                     node.text?.toString()?.takeIf { it.isNotBlank() }
                         ?: node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
                 }
                 val origin = raw?.let(::safeOrigin)
                 response.put("origin", origin ?: JSONObject.NULL)
-                if (origin == null) response.put("reason", "address_bar_unavailable")
+                if (origin == null) response.put("reason", "origin_unverified")
                 return response
             } finally {
                 nodes.forEach(::safelyRecycle)
@@ -75,16 +95,76 @@ class BridgeAccessibilityService : AccessibilityService() {
         }
     }
 
-    // Only the origin is returned. Paths, query strings, fragments and credentials are discarded.
+    /**
+     * Inspects only shallow Chrome UI metadata. It never returns node text,
+     * descriptions, page content, URLs, or editable values. WebView subtrees
+     * are excluded so page content is not traversed.
+     */
+    private fun inspectChromeToolbar(root: AccessibilityNodeInfo): JSONObject {
+        val found = JSONArray()
+        var visited = 0
+        var securityIndicatorCount = 0
+        val maxNodes = 80
+        val maxDepth = 4
+
+        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+            if (visited >= maxNodes || depth > maxDepth) return
+            visited++
+            val className = node.className?.toString().orEmpty()
+            if (className == "android.webkit.WebView") return
+
+            val viewId = node.viewIdResourceName.orEmpty()
+            if (viewId.startsWith("com.android.chrome:id/")) {
+                val lowerId = viewId.lowercase()
+                val securityRelated = listOf("security", "secure", "lock", "connection").any { lowerId.contains(it) }
+                if (securityRelated) securityIndicatorCount++
+                found.put(JSONObject()
+                    .put("className", className)
+                    .put("viewId", viewId)
+                    .put("clickable", node.isClickable)
+                    .put("focusable", node.isFocusable)
+                    .put("editable", node.isEditable)
+                    .put("password", node.isPassword)
+                    .put("hasText", !node.text.isNullOrEmpty())
+                    .put("hasContentDescription", !node.contentDescription.isNullOrEmpty())
+                    .put("securityRelatedId", securityRelated))
+            }
+
+            for (index in 0 until node.childCount) {
+                if (visited >= maxNodes) break
+                val child = try { node.getChild(index) } catch (_: Exception) { null } ?: continue
+                try { visit(child, depth + 1) } finally { safelyRecycle(child) }
+            }
+        }
+
+        visit(root, 0)
+        return JSONObject()
+            .put("visitedNodeCount", visited)
+            .put("truncated", visited >= maxNodes)
+            .put("maxDepth", maxDepth)
+            .put("maxNodes", maxNodes)
+            .put("securityRelatedIdCount", securityIndicatorCount)
+            .put("nodes", found)
+    }
+
+    // Diagnostic output contains only explicit scheme names, sanitized origins and lengths.
+    // Raw address-bar strings, paths, query strings, fragments and credentials are never returned.
+    private fun explicitScheme(raw: String): String =
+        when {
+            raw.startsWith("https://", true) -> "https"
+            raw.startsWith("http://", true) -> "http"
+            else -> "absent"
+        }
+
     private fun safeOrigin(raw: String): String? {
         return try {
-            val candidate = if (raw.startsWith("https://", true) || raw.startsWith("http://", true)) raw else "https://$raw"
-            val uri = Uri.parse(candidate)
+            if (explicitScheme(raw) == "absent") return null
+            val uri = Uri.parse(raw)
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
             if (scheme !in setOf("http", "https") || !uri.userInfo.isNullOrEmpty()) return null
             val defaultPort = (scheme == "https" && uri.port == 443) || (scheme == "http" && uri.port == 80)
-            "$scheme://$host" + if (uri.port > 0 && !defaultPort) ":${uri.port}" else ""
+            scheme + "://" + host + if (uri.port > 0 && !defaultPort) ":" + uri.port else ""
         } catch (_: Exception) { null }
     }
 
