@@ -40,6 +40,10 @@ class BridgeAccessibilityService : AccessibilityService() {
         return result.get() ?: JSONObject().put("ok", false).put("error", "snapshot_unavailable")
     }
 
+    /** Execute a previously approved, session-bound native browser action. */
+    fun executeApproved(request: BridgeApproval, activeSessionId: String): JSONObject =
+        NativeAccessibilityExecutor.execute(this, request, activeSessionId)
+
     private fun readBrowserSnapshot(): JSONObject {
         val root = rootInActiveWindow
             ?: return JSONObject().put("ok", true).put("browserDetected", false).put("reason", "no_active_window")
