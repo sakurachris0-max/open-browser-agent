@@ -9,7 +9,7 @@ import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
 import { clearApprovalRequests, consumeApprovalRequest } from "./approval.js";
 import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
-import { requestNativeApproval, type NativeTargetDescriptor } from "./native-approval.js";
+import { executeNativeAction, requestNativeApproval, type NativeTargetDescriptor } from "./native-approval.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -139,6 +139,35 @@ server.registerTool("browser_status", {
     url: page && !page.isClosed() ? page.url() : null, profileDir
   }) }]
 }));
+
+server.registerTool("browser_native_action", {
+  description: "Click or fill one exact target in foreground Chrome on the Android device. The Bridge verifies the current origin, requests a one-time native confirmation, then executes only the approved target. Does not use Playwright or CSS selectors.",
+  inputSchema: {
+    action: z.enum(["click", "fill"]),
+    target: z.union([
+      z.object({ viewId: z.string().min(1).max(200) }).strict(),
+      z.object({ text: z.string().min(1).max(500) }).strict(),
+      z.object({ contentDescription: z.string().min(1).max(500) }).strict()
+    ]),
+    value: z.string().max(20_000).optional()
+  }
+}, async ({ action, target, value }) => {
+  assertInteractionEnabled();
+  if (action === "fill" && value === undefined) {
+    throw new Error("A native fill action requires the exact value to be confirmed.");
+  }
+  if (action === "click" && value !== undefined) {
+    throw new Error("A native click action cannot include a fill value.");
+  }
+  const result = await executeNativeAction(
+    action,
+    target as NativeTargetDescriptor,
+    value,
+    activeSession,
+    process.env.OBA_ANDROID_BRIDGE_TOKEN ?? ""
+  );
+  return { content: [{ type: "text", text: JSON.stringify(result) }] };
+});
 
 server.registerTool("browser_approve_action", {
   description: "Request explicit one-time human confirmation in the native Android Bridge app for an action description. Accepts exactly one native Accessibility target descriptor (viewId, text, or contentDescription); this is not a CSS selector. This approval-only operation does not execute the action on Android or in the separate MCP Playwright browser. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
