@@ -145,7 +145,6 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(workflowText, /"status":"completed"/);
-    assert.match(workflowText, /"status":"completed"/);
     assert.match(workflowText, /MCP browser control works/);
 
     const invalidWorkflow = await client.callTool({
