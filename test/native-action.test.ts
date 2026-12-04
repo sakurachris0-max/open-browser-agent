@@ -21,7 +21,8 @@ function fakeBridgeFetch(options: {
         ok: true,
         browserDetected: true,
         activePackage: "com.android.chrome",
-        origin: "https://example.com"
+        origin: "https://example.com",
+        browserSessionId: sessionId
       }), { status: 200 });
     }
     if (url.endsWith("/approval-request") && init?.method === "POST") {
@@ -48,7 +49,7 @@ function fakeBridgeFetch(options: {
 test("native action verifies Chrome, obtains approval, then executes the stored request", async () => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const result = await executeNativeAction(
-    "click", { text: "Continue" }, undefined, sessionId, token,
+    "click", { text: "Continue" }, undefined, token,
     fakeBridgeFetch({ calls })
   );
 
@@ -74,10 +75,10 @@ test("native action fails closed when Chrome is not foreground", async () => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   await assert.rejects(
     executeNativeAction(
-      "click", { text: "Continue" }, undefined, sessionId, token,
+      "click", { text: "Continue" }, undefined, token,
       fakeBridgeFetch({
         calls,
-        browser: { ok: true, browserDetected: false, activePackage: "com.termux", origin: null }
+        browser: { ok: true, browserDetected: false, activePackage: "com.termux", origin: null, browserSessionId: null }
       })
     ),
     /Chrome must be in the foreground/
@@ -89,10 +90,10 @@ test("native action fails closed when Chrome origin is unverified", async () => 
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   await assert.rejects(
     executeNativeAction(
-      "click", { text: "Continue" }, undefined, sessionId, token,
+      "click", { text: "Continue" }, undefined, token,
       fakeBridgeFetch({
         calls,
-        browser: { ok: true, browserDetected: true, activePackage: "com.android.chrome", origin: null }
+        browser: { ok: true, browserDetected: true, activePackage: "com.android.chrome", origin: null, browserSessionId: null }
       })
     ),
     /verified HTTP\(S\) origin/
@@ -104,7 +105,7 @@ test("native action does not execute after user denial", async () => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   await assert.rejects(
     executeNativeAction(
-      "click", { text: "Continue" }, undefined, sessionId, token,
+      "click", { text: "Continue" }, undefined, token,
       fakeBridgeFetch({ calls, status: { status: "denied", browserSessionId: sessionId } })
     ),
     /user denied/
@@ -116,7 +117,7 @@ test("native action rejects a status from another browser session", async () => 
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   await assert.rejects(
     executeNativeAction(
-      "click", { text: "Continue" }, undefined, sessionId, token,
+      "click", { text: "Continue" }, undefined, token,
       fakeBridgeFetch({ calls, status: { status: "approved", browserSessionId: "33333333-4444-4555-8666-777777777777" } })
     ),
     /different browser session/
@@ -126,11 +127,11 @@ test("native action rejects a status from another browser session", async () => 
 
 test("native fill requires an exact value and click forbids a value", async () => {
   await assert.rejects(
-    executeNativeAction("fill", { text: "Email" }, undefined, sessionId, token),
+    executeNativeAction("fill", { text: "Email" }, undefined, token),
     /requires its exact value/
   );
   await assert.rejects(
-    executeNativeAction("click", { text: "Submit" }, "unexpected", sessionId, token),
+    executeNativeAction("click", { text: "Submit" }, "unexpected", token),
     /cannot include a fill value/
   );
 });
