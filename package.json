@@ -14,7 +14,8 @@
     "test": "node --import tsx --test test/*.test.ts",
     "check": "npm run build && npm test",
     "rea:setup": "npx -y rea-agents@latest setup",
-    "test:dispatch-worker": "node --test cloud/dispatch-worker/test/*.test.mjs"
+    "test:dispatch-worker": "node --test cloud/dispatch-worker/test/*.test.mjs",
+    "start:android": "node dist/native-server.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
