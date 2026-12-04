@@ -79,7 +79,7 @@ For development, run `npm run dev`.
 
 
 - `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.
-- `OBA_CLOUD_SESSION`: short-lived encrypted dashboard session returned by the GitHub OAuth flow; do not store it in source control or logs.
+- `OBA_ANDROID_BRIDGE_TOKEN`: preferred on Android; the local MCP process uses this Bridge bearer token to retrieve the encrypted OAuth session from `127.0.0.1:8765` at request time.\n- `OBA_CLOUD_SESSION`: optional direct session override for controlled environments; never store it in source control or logs.
 - `OBA_CLOUD_DISPATCH_URL`: optional override accepted only when it exactly matches the pinned Worker host; arbitrary hosts are rejected.
 
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
@@ -87,7 +87,7 @@ Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are r
 
 ## Mobile control dashboard
 
-A static, mobile-first dashboard is available at `mobile/index.html`. It prepares validated read-only task JSON, shows recent workflow runs, and supports both a manual GitHub Actions handoff and optional one-tap dispatch. The direct dispatch button is enabled only after the configured Cloudflare Worker returns a valid health response and a short-lived GitHub App session is established. If the Worker is unavailable or not configured, the dashboard keeps the manual GitHub workflow available and disables direct dispatch. The page stores no GitHub token or long-lived session.
+A static, mobile-first dashboard is available at `mobile/index.html`. It prepares validated read-only task JSON, shows recent workflow runs, supports direct GitHub Actions dispatch, and can transfer the short-lived encrypted OAuth session to the authenticated local Android Bridge for MCP use. and optional one-tap dispatch. The direct dispatch button is enabled only after the configured Cloudflare Worker returns a valid health response and a short-lived GitHub App session is established. If the Worker is unavailable or not configured, the dashboard keeps the manual GitHub workflow available and disables direct dispatch. The page stores no GitHub token or long-lived session.
 
 Deployment uses `.github/workflows/deploy-mobile-dashboard.yml`. In repository **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. After the deployment workflow succeeds, the dashboard is available at `https://sakurachris0-max.github.io/open-browser-agent/`.
 
