@@ -7,7 +7,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
-import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
+import { clearApprovalRequests, consumeApprovalRequest } from "./approval.js";
 import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
@@ -140,18 +140,16 @@ server.registerTool("browser_status", {
 }));
 
 server.registerTool("browser_approve_action", {
-  description: "Issue a short-lived, one-time permit bound to one exact click or fill action. Requires OBA_ALLOW_INTERACTIONS=true.",
+  description: "Disabled fail-closed: no independent human confirmation channel is configured. This tool cannot authorize browser actions.",
   inputSchema: {
     action: z.enum(["click", "fill"]),
     selector: z.string().min(1).max(1000),
     value: z.string().max(20000).optional()
   }
-}, async ({ action, selector, value }) => {
-  assertInteractionEnabled();
-  currentPage();
-  const approval = createApprovalRequest(action, selector, activeSession, value);
-  return { content: [{ type: "text", text: JSON.stringify({ action, approvalRequestId: approval.approvalRequestId, expiresInMs: approval.expiresInMs, oneTime: true }) }] };
-});
+}, async () => ({
+  content: [{ type: "text", text: "Interactive actions are disabled: an independent human confirmation channel is not configured. No approval permit was issued." }],
+  isError: true
+}));
 
 server.registerTool("browser_close", {
   description: "Close the browser context while retaining its persistent profile.",
