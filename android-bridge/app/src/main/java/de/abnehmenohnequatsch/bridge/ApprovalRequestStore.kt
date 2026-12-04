@@ -13,6 +13,8 @@ data class BridgeApproval(
     var status: String = "pending"
 )
 
+data class ApprovalStatus(val status: String, val browserSessionId: String?)
+
 object ApprovalRequestStore {
     private const val TTL_MS = 30_000L
     private const val MAX_PENDING = 20
@@ -49,12 +51,12 @@ object ApprovalRequestStore {
     }
 
     @Synchronized
-    fun readStatus(id: String): String {
+    fun readStatus(id: String): ApprovalStatus {
         prune()
-        val request = requests[id] ?: return "expired"
-        val status = request.status
-        if (status == "approved" || status == "denied") requests.remove(id)
-        return status
+        val request = requests[id] ?: return ApprovalStatus("expired", null)
+        val result = ApprovalStatus(request.status, request.browserSessionId)
+        if (request.status == "approved" || request.status == "denied") requests.remove(id)
+        return result
     }
 
     @Synchronized
