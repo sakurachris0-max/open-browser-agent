@@ -38,7 +38,7 @@ test("cloud dispatch requires explicit opt-in and a short-lived session", async 
   await assert.rejects(() => dispatchCloudTask(task, {} as NodeJS.ProcessEnv), /disabled/);
   await assert.rejects(() => dispatchCloudTask(task, {
     OBA_CLOUD_DISPATCH_ENABLED: "true"
-  } as NodeJS.ProcessEnv), /session is missing/);
+  } as NodeJS.ProcessEnv), /not configured/);
 });
 
 test("cloud dispatch pins the Worker host and sends only validated read-only tasks", async () => {
@@ -94,4 +94,36 @@ test("cloud run lookup uses the same pinned authenticated Worker and validates r
   assert.equal(requestHeaders.get("Origin"), "https://sakurachris0-max.github.io");
   assert.equal(runs.length, 1);
   assert.equal(runs[0]?.id, 123);
+});
+
+
+test("cloud dispatch obtains the encrypted OAuth session from the authenticated local Android Bridge", async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const bridgeEnv = {
+    OBA_CLOUD_DISPATCH_ENABLED: "true",
+    OBA_ANDROID_BRIDGE_TOKEN: "local-bridge-token"
+  } as NodeJS.ProcessEnv;
+  const fetchMock: typeof fetch = async (input, init) => {
+    const url = String(input);
+    calls.push({ url, init: init ?? {} });
+    if (url === "http://127.0.0.1:8765/cloud-session") {
+      assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer local-bridge-token");
+      return new Response(JSON.stringify({ session: "a".repeat(16) + "." + "b".repeat(80), expiresInSeconds: 600 }), { status: 200 });
+    }
+    if (url === "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/dispatch") {
+      assert.equal(new Headers(init?.headers).get("Authorization"), `Bearer ${"a".repeat(16)}.${"b".repeat(80)}`);
+      return new Response(JSON.stringify({
+        ok: true,
+        message: "accepted",
+        workflowUrl: "https://github.com/sakurachris0-max/open-browser-agent/actions/workflows/cloud-browser-agent.yml",
+        runsUrl: "https://github.com/sakurachris0-max/open-browser-agent/actions"
+      }), { status: 200 });
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const result = await dispatchCloudTask(task, bridgeEnv, fetchMock);
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0]?.url, "http://127.0.0.1:8765/cloud-session");
+  assert.equal(calls[1]?.url, "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/dispatch");
 });
