@@ -111,7 +111,7 @@ class BridgeAccessibilityService : AccessibilityService() {
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
             if (scheme !in setOf("http", "https") || !uri.userInfo.isNullOrEmpty()) return null
             val defaultPort = (scheme == "https" && uri.port == 443) || (scheme == "http" && uri.port == 80)
-            "$" + "{scheme}://" + "$" + "{host}" + if (uri.port > 0 && !defaultPort) ":" + uri.port else ""
+            scheme + "://" + host + if (uri.port > 0 && !defaultPort) ":" + uri.port else ""
         } catch (_: Exception) { null }
     }
 
