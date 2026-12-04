@@ -12,11 +12,16 @@ class BridgeHttpServer(
     private val bearerToken: String
 ) : NanoHTTPD("127.0.0.1", 8765) {
 
+    private val dashboardOrigin = "https://sakurachris0-max.github.io"
+
     init { require(bearerToken.isNotBlank()) { "Bearer token must not be empty" } }
 
     override fun serve(session: IHTTPSession): Response {
         if (session.uri == "/ping" && session.method == Method.GET) {
             return json(Response.Status.OK, JSONObject().put("ok", true).put("service", "chatgpt-android-bridge").put("apiVersion", 1))
+        }
+        if (session.uri == "/cloud-session" && session.method == Method.OPTIONS) {
+            return cloudSessionPreflight(session)
         }
         if (!authorized(session)) {
             return json(Response.Status.UNAUTHORIZED, JSONObject().put("error", "unauthorized"))
@@ -34,6 +39,9 @@ class BridgeHttpServer(
                 json(Response.Status.OK, accessibility.browserSnapshot())
             }
             session.uri == "/open" && session.method == Method.POST -> handleOpen(session)
+            session.uri == "/cloud-session" && session.method == Method.POST -> storeCloudSession(session)
+            session.uri == "/cloud-session" && session.method == Method.GET -> readCloudSession(session)
+            session.uri == "/cloud-session/clear" && session.method == Method.POST -> clearCloudSession(session)
             else -> json(Response.Status.NOT_FOUND, JSONObject().put("error", "not_found"))
         }
     }
@@ -46,6 +54,79 @@ class BridgeHttpServer(
             bearerToken.toByteArray(Charsets.UTF_8)
         )
     }
+
+    private fun cloudSessionPreflight(session: IHTTPSession): Response {
+        val origin = session.headers["origin"]
+        val requestedMethod = session.headers["access-control-request-method"]
+        val requestedHeaders = (session.headers["access-control-request-headers"] ?: "")
+            .split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        if (origin != dashboardOrigin || requestedMethod != "POST" ||
+            !requestedHeaders.all { it == "authorization" || it == "content-type" }) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "origin_or_preflight_not_allowed"))
+        }
+        return newFixedLengthResponse(Response.Status.NO_CONTENT, "text/plain", "").apply {
+            addHeader("Access-Control-Allow-Origin", dashboardOrigin)
+            addHeader("Access-Control-Allow-Methods", "POST, OPTIONS")
+            addHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
+            addHeader("Access-Control-Allow-Private-Network", "true")
+            addHeader("Access-Control-Max-Age", "300")
+            addHeader("Vary", "Origin")
+            addHeader("Cache-Control", "no-store")
+        }
+    }
+
+    private fun storeCloudSession(session: IHTTPSession): Response {
+        if (session.headers["origin"] != dashboardOrigin) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "dashboard_origin_required"))
+        }
+        if (!(session.headers["content-type"] ?: "").lowercase().contains("application/json")) {
+            return cloudJson(Response.Status.UNSUPPORTED_MEDIA_TYPE, JSONObject().put("error", "application_json_required"))
+        }
+        val length = session.headers["content-length"]?.toLongOrNull() ?: 0L
+        if (length !in 1..5000) return cloudJson(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_body_size"))
+        return try {
+            val files = HashMap<String, String>()
+            session.parseBody(files)
+            val raw = files["postData"] ?: return cloudJson(Response.Status.BAD_REQUEST, JSONObject().put("error", "missing_body"))
+            val body = JSONObject(raw)
+            if (body.length() != 1 || !body.has("session")) {
+                return cloudJson(Response.Status.BAD_REQUEST, JSONObject().put("error", "expected_only_session"))
+            }
+            val value = body.optString("session")
+            if (!CloudSessionStore.put(value)) {
+                return cloudJson(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_encrypted_session"))
+            }
+            cloudJson(Response.Status.OK, JSONObject().put("ok", true).put("expiresInSeconds", CloudSessionStore.expiresInSeconds))
+        } catch (_: Exception) {
+            cloudJson(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_request"))
+        }
+    }
+
+    private fun readCloudSession(session: IHTTPSession): Response {
+        // Browser-origin reads are intentionally denied. Only a local MCP process
+        // without an Origin header may retrieve the session using the bridge token.
+        if (!session.headers["origin"].isNullOrBlank()) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "local_process_only"))
+        }
+        val value = CloudSessionStore.get()
+            ?: return json(Response.Status.NOT_FOUND, JSONObject().put("error", "cloud_session_unavailable"))
+        return json(Response.Status.OK, JSONObject().put("session", value).put("expiresInSeconds", CloudSessionStore.expiresInSeconds))
+    }
+
+    private fun clearCloudSession(session: IHTTPSession): Response {
+        if (session.headers["origin"] != dashboardOrigin) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "dashboard_origin_required"))
+        }
+        CloudSessionStore.clear()
+        return cloudJson(Response.Status.OK, JSONObject().put("ok", true))
+    }
+
+    private fun cloudJson(status: Response.IStatus, body: JSONObject): Response =
+        json(status, body).apply {
+            addHeader("Access-Control-Allow-Origin", dashboardOrigin)
+            addHeader("Vary", "Origin")
+            addHeader("Access-Control-Allow-Private-Network", "true")
+        }
 
     private fun handleOpen(session: IHTTPSession): Response {
         val length = session.headers["content-length"]?.toLongOrNull() ?: 0L
