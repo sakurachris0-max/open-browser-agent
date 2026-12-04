@@ -86,6 +86,10 @@ For development, run `npm run dev`.
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its click/fill tools require `OBA_ALLOW_INTERACTIONS=true`, a live authenticated Android Bridge and a separate native confirmation for every action. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
 
+## Android Bridge topology limitation
+
+The Android Bridge listens on `127.0.0.1:8765` only. The MCP process must therefore run on the same Android device; from a PC, `127.0.0.1` refers to that PC, not the phone. No remote tunnel is configured. In addition, the local Playwright browser path is not supported on Android/Termux in the current setup. The native approval handshake is implemented and tested at the protocol/unit level, but it is **not yet a complete end-to-end Android browser-control solution**. The next viable milestone is an Android Accessibility-based browser adapter or a separately secured remote Bridge transport.
+
 ## Mobile control dashboard
 
 A static, mobile-first dashboard is available at `mobile/index.html`. It prepares validated read-only task JSON, shows recent workflow runs, supports direct GitHub Actions dispatch, and can transfer the short-lived encrypted OAuth session to the authenticated local Android Bridge for MCP use. and optional one-tap dispatch. The direct dispatch button is enabled only after the configured Cloudflare Worker returns a valid health response and a short-lived GitHub App session is established. If the Worker is unavailable or not configured, the dashboard keeps the manual GitHub workflow available and disables direct dispatch. The page stores no GitHub token or long-lived session.
