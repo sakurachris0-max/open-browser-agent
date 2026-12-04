@@ -11,6 +11,7 @@ type BridgeResponse = {
   browserSessionId?: string | null;
   error?: string;
   browserDetected?: boolean;
+  browserSessionId?: string | null;
   activePackage?: string;
   origin?: string | null;
   executed?: boolean;
@@ -110,15 +111,11 @@ export async function executeNativeAction(
   action: NativeApprovalAction,
   target: NativeTargetDescriptor,
   value: string | undefined,
-  browserSessionId: string,
   bridgeToken: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<BridgeResponse> {
   if (!bridgeToken || bridgeToken.length > 256) {
     throw new Error("A valid OBA_ANDROID_BRIDGE_TOKEN is required for native browser actions.");
-  }
-  if (!/^[0-9a-f-]{36}$/i.test(browserSessionId)) {
-    throw new Error("A valid browser session id is required for native browser actions.");
   }
   if (action === "fill" && (typeof value !== "string" || value.length > 20_000)) {
     throw new Error("A fill action requires its exact value (maximum 20,000 characters).");
@@ -157,6 +154,10 @@ export async function executeNativeAction(
   }
   if (typeof browser.origin !== "string") {
     throw new Error("Chrome did not expose a verified HTTP(S) origin. No action was sent.");
+  }
+  const browserSessionId = browser.browserSessionId;
+  if (typeof browserSessionId !== "string" || !/^[0-9a-f-]{36}$/i.test(browserSessionId)) {
+    throw new Error("Android Bridge did not provide a valid foreground Chrome session id. No action was sent.");
   }
   let page: URL;
   try {
