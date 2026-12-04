@@ -145,18 +145,30 @@ class BridgeHttpServer(
             val raw = files["postData"] ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "missing_body"))
             val body = JSONObject(raw)
             val action = body.optString("action")
-            val selector = body.optString("selector")
-            val value = if (body.has("value") && !body.isNull("value")) body.optString("value") else null
             val pageUrl = body.optString("pageUrl")
             val browserSessionId = body.optString("browserSessionId")
+            val targetKeys = listOf("viewId", "text", "contentDescription").filter { body.has(it) }
+            val allowedKeys = setOf("action", "pageUrl", "browserSessionId") +
+                targetKeys + if (action == "fill") setOf("value") else emptySet()
+            val actualKeys = mutableSetOf<String>()
+            val iterator = body.keys()
+            while (iterator.hasNext()) actualKeys += iterator.next()
+            val value = if (body.has("value") && !body.isNull("value") && body.opt("value") is String) {
+                body.optString("value")
+            } else null
+            val targetJson = JSONObject().put(targetKeys.singleOrNull() ?: "", body.opt(targetKeys.singleOrNull() ?: ""))
+            val target = NativeTargetDescriptor.fromJson(targetJson)
             val parsedUrl = Uri.parse(pageUrl)
-            val expectedFields = if (action == "fill") 5 else 4
-            if (body.length() != expectedFields ||
+            if (action !in setOf("click", "fill") ||
+                targetKeys.size != 1 ||
+                actualKeys != allowedKeys ||
+                (action == "fill" && (value == null || body.opt("value") !is String)) ||
+                (action == "click" && body.has("value")) ||
                 parsedUrl.scheme !in listOf("http", "https") || parsedUrl.host.isNullOrBlank() ||
                 !parsedUrl.userInfo.isNullOrEmpty()) {
                 return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_approval_request"))
             }
-            val request = ApprovalRequestStore.create(action, selector, value, pageUrl, browserSessionId)
+            val request = ApprovalRequestStore.create(action, target!!, value, pageUrl, browserSessionId)
                 ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "approval_request_rejected"))
             if (!ApprovalNotifier.show(appContext, request)) {
                 ApprovalRequestStore.decide(request.id, false)
