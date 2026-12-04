@@ -9,7 +9,7 @@ import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
 import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
 import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
-import { requestNativeApproval } from "./native-approval.js";
+import { requestNativeApproval, type NativeTargetDescriptor } from "./native-approval.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -141,22 +141,26 @@ server.registerTool("browser_status", {
 }));
 
 server.registerTool("browser_approve_action", {
-  description: "Request explicit one-time human confirmation in the native Android Bridge app for an exact action that will subsequently execute in the separate MCP Playwright browser. This does not execute an action on Android. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
+  description: "Request explicit one-time human confirmation in the native Android Bridge app for an exact action that will subsequently execute in the separate MCP Playwright browser. Accepts exactly one native Accessibility target descriptor (viewId, text, or contentDescription); this is not a CSS selector and does not execute an action on Android. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
   inputSchema: {
     action: z.enum(["click", "fill"]),
-    selector: z.string().min(1).max(1000),
+    target: z.union([
+      z.object({ viewId: z.string().min(1).max(200) }).strict(),
+      z.object({ text: z.string().min(1).max(500) }).strict(),
+      z.object({ contentDescription: z.string().min(1).max(500) }).strict()
+    ]),
     value: z.string().max(20000).optional()
   }
-}, async ({ action, selector, value }) => {
+}, async ({ action, target, value }) => {
   assertInteractionEnabled();
   if (action === "fill" && value === undefined) throw new Error("A fill approval requires the exact value to be confirmed.");
   if (action === "click" && value !== undefined) throw new Error("A click approval cannot include a fill value.");
   const p = currentPage();
   await requestNativeApproval(
-    action, selector, value, p.url(), activeSession,
+    action, target as NativeTargetDescriptor, value, p.url(), activeSession,
     process.env.OBA_ANDROID_BRIDGE_TOKEN ?? ""
   );
-  const approval = createApprovalRequest(action, selector, activeSession, value);
+  const approval = createApprovalRequest(action, JSON.stringify(target), activeSession, value);
   return { content: [{ type: "text", text: JSON.stringify({
     action, approvalRequestId: approval.approvalRequestId,
     expiresInMs: approval.expiresInMs, oneTime: true, humanConfirmed: true,
