@@ -63,7 +63,7 @@ object ApprovalRequestStore {
     fun clear() { requests.clear() }
 
     private fun prune() {
-        val now = SystemClock.elapsedRealtime()
+        val now = (System.nanoTime() / 1_000_000L)
         val iterator = requests.iterator()
         while (iterator.hasNext()) {
             val item = iterator.next().value
