@@ -48,7 +48,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             playwright-${{ runner.os }}-
-      - run: npm ci
+      - run: npm install
       - name: Install Chromium browser binary
         run: npx playwright install chromium
       - run: npm run check
