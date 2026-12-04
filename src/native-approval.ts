@@ -43,7 +43,7 @@ export async function requestNativeApproval(
       },
       body: JSON.stringify({
         action, selector, ...(action === "fill" ? { value } : {}),
-        pageUrl: page.href, browserSessionId
+        pageUrl: page.origin, browserSessionId
       }),
       cache: "no-store",
       redirect: "error",
