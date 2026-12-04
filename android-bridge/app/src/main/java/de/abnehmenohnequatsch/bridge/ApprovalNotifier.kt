@@ -20,6 +20,8 @@ object ApprovalNotifier {
                 NotificationChannel(CHANNEL_ID, "Browser action approvals", NotificationManager.IMPORTANCE_HIGH)
             )
         }
+        val channel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) manager.getNotificationChannel(CHANNEL_ID) else null
+        if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) return false
         val intent = Intent(context, MainActivity::class.java).apply {
             action = "de.abnehmenohnequatsch.bridge.REVIEW_APPROVAL"
             putExtra("approval_id", request.id)
