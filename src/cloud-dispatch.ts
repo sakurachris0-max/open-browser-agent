@@ -88,10 +88,36 @@ function resolveWorker(env: NodeJS.ProcessEnv): string {
   return PINNED_WORKER;
 }
 
-function credentials(env: NodeJS.ProcessEnv): { worker: string; session: string } {
+async function credentials(
+  env: NodeJS.ProcessEnv,
+  fetchImpl: typeof fetch
+): Promise<{ worker: string; session: string }> {
   if (env.OBA_CLOUD_DISPATCH_ENABLED !== "true") throw new Error("Cloud dispatch is disabled. Set OBA_CLOUD_DISPATCH_ENABLED=true to opt in.");
-  const session = env.OBA_CLOUD_SESSION;
-  if (!session) throw new Error("Cloud dispatch session is missing. Sign in through the trusted dashboard first.");
+  let session = env.OBA_CLOUD_SESSION;
+  if (!session) {
+    const bridgeToken = env.OBA_ANDROID_BRIDGE_TOKEN;
+    if (!bridgeToken) {
+      throw new Error("Cloud session is not configured. Transfer it from the mobile dashboard to Android Bridge, then set OBA_ANDROID_BRIDGE_TOKEN for the MCP process.");
+    }
+    if (bridgeToken.length > 256) throw new Error("Android Bridge token has an invalid length.");
+    let response: Response;
+    try {
+      response = await fetchImpl("http://127.0.0.1:8765/cloud-session", {
+        method: "GET",
+        headers: { "Accept": "application/json", "Authorization": `Bearer ${bridgeToken}` },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(3000)
+      });
+    } catch {
+      throw new Error("Android Bridge is unavailable at 127.0.0.1:8765. Start the Bridge service and transfer a fresh GitHub session.");
+    }
+    const body = await parseResponse(response, "Android Bridge session lookup");
+    if (typeof body.session !== "string" || body.session.length < 40 || body.session.length > 4200) {
+      throw new Error("Android Bridge returned an invalid or expired cloud session.");
+    }
+    session = body.session;
+  }
   return { worker: resolveWorker(env), session };
 }
 
@@ -112,7 +138,7 @@ export async function dispatchCloudTask(
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: true; message: string; workflowUrl: string; runsUrl: string }> {
   validateCloudTaskJson(taskJson);
-  const { worker, session } = credentials(env);
+  const { worker, session } = await credentials(env, fetchImpl);
   const response = await fetchImpl(worker + "/api/dispatch", {
     method: "POST",
     headers: {
