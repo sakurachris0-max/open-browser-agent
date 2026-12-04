@@ -4,6 +4,7 @@ type BridgeResponse = {
   ok?: boolean;
   requestId?: string;
   status?: string;
+  browserSessionId?: string | null;
   error?: string;
 };
 
@@ -73,6 +74,7 @@ export async function requestNativeApproval(
       if (error instanceof Error && error.message.startsWith("Android Bridge approval status")) throw error;
       throw new Error("Lost contact with Android Bridge while waiting for human approval.");
     }
+    if (result.browserSessionId !== browserSessionId) throw new Error("Android Bridge approval result belongs to a different browser session.");
     if (result.status === "approved") return;
     if (result.status === "denied") throw new Error("The user denied this browser action in Android Bridge.");
     if (result.status === "expired") throw new Error("The native browser approval request expired or was already consumed.");
