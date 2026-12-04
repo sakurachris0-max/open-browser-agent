@@ -16,7 +16,7 @@ This directory contains the native Android bridge app that will expose a narrowl
 - The encrypted GitHub OAuth session handoff is loopback-only, held in memory for at most 10 minutes, and cleared when the Bridge service stops or its Bearer token rotates.
 - Browser-origin writes are restricted to the exact GitHub Pages origin; the session-read endpoint rejects browser Origin headers.
 
-## Planned endpoints
+## Endpoints
 
 - `GET /ping` — minimal health response; no page content.
 - `GET /state` — redacted visible accessibility snapshot, authenticated.
@@ -24,6 +24,8 @@ This directory contains the native Android bridge app that will expose a narrowl
 - `POST /cloud-session` — accept the encrypted short-lived GitHub OAuth session from the exact dashboard origin; authenticated.
 - `GET /cloud-session` — return the in-memory encrypted session to a local MCP process only; authenticated and no browser Origin allowed.
 - `POST /cloud-session/clear` — clear the in-memory session from the exact dashboard origin; authenticated.
+### Future endpoints
+
 - `POST /tap` and `POST /type` — later milestones, only after generation-bound node references and per-action safety checks are implemented.
 
 ## Build
