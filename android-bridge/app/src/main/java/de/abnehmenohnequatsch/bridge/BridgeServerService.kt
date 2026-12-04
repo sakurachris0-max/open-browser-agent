@@ -50,6 +50,7 @@ class BridgeServerService : Service() {
 
     override fun onDestroy() {
         CloudSessionStore.clear()
+        ApprovalRequestStore.clear()
         server?.stop()
         server = null
         stopForeground(STOP_FOREGROUND_REMOVE)
