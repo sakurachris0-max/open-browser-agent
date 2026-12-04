@@ -1,4 +1,8 @@
 export type NativeApprovalAction = "click" | "fill";
+export type NativeTargetDescriptor =
+  | { viewId: string }
+  | { text: string }
+  | { contentDescription: string };
 
 type BridgeResponse = {
   ok?: boolean;
@@ -19,7 +23,7 @@ async function readJson(response: Response, label: string): Promise<BridgeRespon
 
 export async function requestNativeApproval(
   action: NativeApprovalAction,
-  selector: string,
+  target: NativeTargetDescriptor,
   value: string | undefined,
   pageUrl: string,
   browserSessionId: string,
@@ -33,7 +37,7 @@ export async function requestNativeApproval(
   }
 
   const requestBody = JSON.stringify({
-    action, selector, ...(action === "fill" ? { value } : {}),
+    action, ...target, ...(action === "fill" ? { value } : {}),
     pageUrl: page.origin, browserSessionId
   });
   if (new TextEncoder().encode(requestBody).byteLength > 65_536) {
