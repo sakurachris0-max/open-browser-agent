@@ -11,6 +11,8 @@ The app exposes an HTTP API on `127.0.0.1:8765` only. Do not bind it to `0.0.0.0
 - `POST /cloud-session`: requires the Bearer token plus the exact GitHub Pages Origin. Accepts only the encrypted short-lived OAuth session and keeps it in process memory for at most 10 minutes.
 - `GET /cloud-session`: requires the Bearer token and no browser Origin header. Returns the encrypted session to a local MCP process only.
 - `POST /cloud-session/clear`: requires the Bearer token plus the exact GitHub Pages Origin and clears the in-memory session.
+- `POST /approval-request`: requires the Bearer token, JSON content type, and no browser Origin. Accepts one `click` or `fill` request with selector, page URL, browser session ID, and the fill value when applicable. Creates a 30-second in-memory request and posts a private Android notification.
+- `GET /approval-request/{id}`: requires the Bearer token and no browser Origin. Returns `pending`, `approved`, `denied`, or `expired`. An approved/denied result is consumed by the first status read.
 - `OPTIONS /cloud-session` and `/cloud-session/clear`: allow only the exact GitHub Pages origin and the required Authorization/Content-Type headers, including Private Network Access preflight.
 
 ## Local verification on Android
@@ -33,6 +35,10 @@ Paste the session token only at the hidden prompt. Do not put it directly in she
 - Browser JavaScript cannot read `GET /cloud-session`; that route rejects requests carrying an Origin header.
 - The encrypted GitHub session is held only in RAM, expires after 10 minutes, and is cleared when the Bridge service stops or its Bearer token rotates.
 - Every endpoint except `/ping` requires the random session Bearer token.
+- Approval requests expire after 30 seconds, are held only in RAM, and are cleared when the Bridge service stops or its Bearer token rotates.
+- The notification does not reveal the entered value on the lock screen. Opening the Bridge app shows the page URL, action, selector, and exact fill value before the user chooses one-time approval or denial.
+- Approval status is single-consumer: the first authenticated MCP status read consumes an approved/denied result.
+- Native approval requires Android notification permission; if notifications are disabled, the Bridge rejects the request.
 - Browser inspection is restricted to Google Chrome (`com.android.chrome`).
 - The current snapshot is metadata-only. It does not collect page text or interact with page controls.
 - URL paths and query parameters can contain account identifiers or secrets, so only the origin is returned.
@@ -41,4 +47,4 @@ Paste the session token only at the hidden prompt. Do not put it directly in she
 
 ## Current limitations
 
-This MVP does not provide screenshots, DOM extraction, click/type/swipe actions, or browser automation. Those require separate design, permission review, explicit action confirmation, and tests before implementation.
+This Bridge does not itself perform DOM clicks or typing. It provides the native human-confirmation channel used by the local MCP Playwright process; browser interaction still requires the separate `OBA_ALLOW_INTERACTIONS=true` gate and a one-time permit issued only after the user confirms in the Android app. Device-level notification delivery and real-device end-to-end testing remain outstanding.
