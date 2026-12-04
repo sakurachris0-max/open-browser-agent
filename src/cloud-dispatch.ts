@@ -1,6 +1,7 @@
 const PINNED_WORKER = "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev";
 const DASHBOARD_ORIGIN = "https://sakurachris0-max.github.io";
 const MAX_TASK_BYTES = 9_000;
+const MAX_DISPATCH_BODY_BYTES = 11_000;
 
 type CloudTask = {
   startUrl: string;
@@ -139,6 +140,10 @@ export async function dispatchCloudTask(
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: true; message: string; workflowUrl: string; runsUrl: string }> {
   validateCloudTaskJson(taskJson);
+  const requestBody = JSON.stringify({ task_json: taskJson });
+  if (new TextEncoder().encode(requestBody).byteLength > MAX_DISPATCH_BODY_BYTES) {
+    throw new Error("Serialized cloud dispatch request exceeds the Worker 11,000-byte body limit.");
+  }
   const { worker, session } = await credentials(env, fetchImpl);
   const response = await fetchImpl(worker + "/api/dispatch", {
     method: "POST",
