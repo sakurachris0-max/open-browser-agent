@@ -176,8 +176,9 @@ class BridgeHttpServer(
         if (!Regex("^[0-9a-fA-F-]{36}$").matches(id)) {
             return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_request_id"))
         }
-        val status = ApprovalRequestStore.readStatus(id)
-        return json(Response.Status.OK, JSONObject().put("status", status))
+        val result = ApprovalRequestStore.readStatus(id)
+        return json(Response.Status.OK, JSONObject().put("status", result.status)
+            .put("browserSessionId", result.browserSessionId))
     }
 
     private fun handleOpen(session: IHTTPSession): Response {
