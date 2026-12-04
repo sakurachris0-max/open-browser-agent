@@ -20,6 +20,13 @@ android {
             // Keep the new native executor installable beside the previously deployed debug APK.
             applicationIdSuffix = ".debug.native"
             versionNameSuffix = "-debug"
+            // Explicitly use the CI-cached key so signing does not depend on AGP defaults.
+            signingConfig = signingConfigs.getByName("debug").apply {
+                storeFile = file("${System.getProperty("user.home")}/.android/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
         release {
             isMinifyEnabled = true
