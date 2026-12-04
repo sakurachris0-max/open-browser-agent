@@ -149,6 +149,8 @@ server.registerTool("browser_approve_action", {
   }
 }, async ({ action, selector, value }) => {
   assertInteractionEnabled();
+  if (action === "fill" && value === undefined) throw new Error("A fill approval requires the exact value to be confirmed.");
+  if (action === "click" && value !== undefined) throw new Error("A click approval cannot include a fill value.");
   const p = currentPage();
   await requestNativeApproval(
     action, selector, value, p.url(), activeSession,
