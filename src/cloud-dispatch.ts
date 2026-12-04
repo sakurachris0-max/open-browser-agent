@@ -93,6 +93,7 @@ async function credentials(
   fetchImpl: typeof fetch
 ): Promise<{ worker: string; session: string }> {
   if (env.OBA_CLOUD_DISPATCH_ENABLED !== "true") throw new Error("Cloud dispatch is disabled. Set OBA_CLOUD_DISPATCH_ENABLED=true to opt in.");
+  const worker = resolveWorker(env);
   let session = env.OBA_CLOUD_SESSION;
   if (!session) {
     const bridgeToken = env.OBA_ANDROID_BRIDGE_TOKEN;
@@ -118,7 +119,7 @@ async function credentials(
     }
     session = body.session;
   }
-  return { worker: resolveWorker(env), session };
+  return { worker, session };
 }
 
 async function parseResponse(response: Response, label: string): Promise<Record<string, unknown>> {
