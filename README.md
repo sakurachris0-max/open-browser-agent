@@ -91,6 +91,16 @@ Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are r
 
 The Android Bridge listens on `127.0.0.1:8765` only. The MCP process must therefore run on the same Android device; from a PC, `127.0.0.1` refers to that PC, not the phone. No remote tunnel is configured. The local Playwright browser path is not supported on Android/Termux in the current setup.
 
+For Android/Termux, use the separate Playwright-free MCP entry point after installing dependencies and building:
+
+```bash
+npm install
+npm run build
+OBA_ALLOW_INTERACTIONS=true OBA_ANDROID_BRIDGE_TOKEN="YOUR_LOCAL_BRIDGE_TOKEN" npm run start:android
+```
+
+Configure your MCP client to launch `node /absolute/path/to/open-browser-agent/dist/native-server.js` on the same Android device. The native entry point does not import Playwright, so it avoids Playwright's unsupported Android browser-launch path. Keep the Bridge token private; do not put it in source control or screenshots. The Android Bridge must already be running on `127.0.0.1:8765`.
+
 For Android, use `browser_native_action`: it targets the foreground Chrome Accessibility tree directly and does not launch Playwright. It supports only one exact, visible target selected by `viewId`, exact text, or exact content description. The tree scan is bounded to 600 nodes and 20 levels; if the scan is truncated, the action is rejected rather than guessing. The Bridge never returns page text or target values in its execution response. Chrome must expose a verified HTTP(S) origin and a Bridge-issued foreground session id; if either is unavailable or changes before execution, the action is rejected. Each action requires a fresh native confirmation and is consumed once. This is an initial native execution path, not a general-purpose DOM automation engine: CSS selectors, XPath, coordinates, multi-step workflows and arbitrary browser scripting are not supported by this Android tool.
 
 ## Mobile control dashboard
