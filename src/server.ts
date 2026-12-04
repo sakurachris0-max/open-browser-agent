@@ -7,6 +7,9 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
+import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
+import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
+import { requestNativeApproval } from "./native-approval.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -32,6 +35,7 @@ async function ensureBrowser(): Promise<Page> {
     });
   }
   page = context.pages()[0] ?? await context.newPage();
+  clearApprovalRequests(activeSession);
   activeSession = randomUUID();
   return page;
 }
@@ -68,20 +72,22 @@ server.registerTool("browser_snapshot", {
 });
 
 server.registerTool("browser_click", {
-  description: "Click the first CSS selector match. Requires OBA_ALLOW_INTERACTIONS=true.",
-  inputSchema: { selector: z.string().min(1).max(1000) }
-}, async ({ selector }) => {
+  description: "Click the first CSS selector match using a one-time approvalRequestId. Requires OBA_ALLOW_INTERACTIONS=true.",
+  inputSchema: { selector: z.string().min(1).max(1000), approvalRequestId: z.string().uuid() }
+}, async ({ selector, approvalRequestId }) => {
   assertInteractionEnabled();
+  consumeApprovalRequest(approvalRequestId, "click", selector, activeSession);
   const p = currentPage();
   await p.locator(selector).first().click({ timeout: 15000 });
   return { content: [{ type: "text", text: JSON.stringify({ clicked: selector, url: p.url(), title: await p.title() }) }] };
 });
 
 server.registerTool("browser_fill", {
-  description: "Fill an input, textarea or contenteditable element. Requires OBA_ALLOW_INTERACTIONS=true.",
-  inputSchema: { selector: z.string().min(1).max(1000), value: z.string().max(20000) }
-}, async ({ selector, value }) => {
+  description: "Fill an input, textarea or contenteditable element using a one-time approvalRequestId. Requires OBA_ALLOW_INTERACTIONS=true.",
+  inputSchema: { selector: z.string().min(1).max(1000), value: z.string().max(20000), approvalRequestId: z.string().uuid() }
+}, async ({ selector, value, approvalRequestId }) => {
   assertInteractionEnabled();
+  consumeApprovalRequest(approvalRequestId, "fill", selector, activeSession, value);
   await currentPage().locator(selector).first().fill(value, { timeout: 15000 });
   return { content: [{ type: "text", text: JSON.stringify({ filled: selector }) }] };
 });
@@ -134,11 +140,35 @@ server.registerTool("browser_status", {
   }) }]
 }));
 
+server.registerTool("browser_approve_action", {
+  description: "Request explicit one-time human confirmation in the native Android Bridge app before authorizing one exact click or fill action. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
+  inputSchema: {
+    action: z.enum(["click", "fill"]),
+    selector: z.string().min(1).max(1000),
+    value: z.string().max(20000).optional()
+  }
+}, async ({ action, selector, value }) => {
+  assertInteractionEnabled();
+  if (action === "fill" && value === undefined) throw new Error("A fill approval requires the exact value to be confirmed.");
+  if (action === "click" && value !== undefined) throw new Error("A click approval cannot include a fill value.");
+  const p = currentPage();
+  await requestNativeApproval(
+    action, selector, value, p.url(), activeSession,
+    process.env.OBA_ANDROID_BRIDGE_TOKEN ?? ""
+  );
+  const approval = createApprovalRequest(action, selector, activeSession, value);
+  return { content: [{ type: "text", text: JSON.stringify({
+    action, approvalRequestId: approval.approvalRequestId,
+    expiresInMs: approval.expiresInMs, oneTime: true, humanConfirmed: true
+  }) }] };
+});
+
 server.registerTool("browser_close", {
   description: "Close the browser context while retaining its persistent profile.",
   inputSchema: {}
 }, async () => {
   if (context) await context.close();
+  clearApprovalRequests(activeSession);
   context = undefined; page = undefined;
   return { content: [{ type: "text", text: "Browser context closed. Persistent profile retained." }] };
 });
@@ -155,8 +185,8 @@ server.registerTool("browser_accessibility_snapshot", {
 
 const WorkflowStep = z.discriminatedUnion("action", [
   z.object({ action: z.literal("navigate"), url: z.string().url() }).strict(),
-  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000) }).strict(),
-  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000) }).strict(),
+  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000), approvalRequestId: z.string().uuid() }).strict(),
+  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000), approvalRequestId: z.string().uuid() }).strict(),
   z.object({ action: z.literal("wait"), selector: z.string().min(1).max(1000), timeoutMs: z.number().int().min(100).max(60000).optional() }).strict(),
   z.object({ action: z.literal("snapshot"), maxChars: z.number().int().min(500).max(30000).optional() }).strict()
 ]);
@@ -178,11 +208,13 @@ server.registerTool("browser_run_steps", {
         result = { url: p.url(), title: await p.title() };
       } else if (step.action === "click") {
         assertInteractionEnabled();
+        consumeApprovalRequest(step.approvalRequestId, "click", step.selector, activeSession);
         const p = currentPage();
         await p.locator(step.selector).first().click({ timeout: 15000 });
         result = { url: p.url(), title: await p.title() };
       } else if (step.action === "fill") {
         assertInteractionEnabled();
+        consumeApprovalRequest(step.approvalRequestId, "fill", step.selector, activeSession, step.value);
         await currentPage().locator(step.selector).first().fill(step.value, { timeout: 15000 });
         result = { filled: step.selector };
       } else if (step.action === "wait") {
@@ -200,6 +232,22 @@ server.registerTool("browser_run_steps", {
   }
   const success = results.length === steps.length && results.every(item => item.ok);
   return { content: [{ type: "text", text: JSON.stringify({ runId, status: success ? "completed" : "failed", completedSteps: results.length, totalSteps: steps.length, results }) }], isError: !success };
+});
+
+server.registerTool("cloud_browser_dispatch", {
+  description: "Dispatch a bounded, read-only browser task to the pinned Cloudflare Worker and GitHub Actions runner. Requires explicit cloud opt-in and a short-lived dashboard session.",
+  inputSchema: { taskJson: z.string().min(1).max(9000) }
+}, async ({ taskJson }) => {
+  const result = await dispatchCloudTask(taskJson);
+  return { content: [{ type: "text", text: JSON.stringify(result) }] };
+});
+
+server.registerTool("cloud_browser_runs", {
+  description: "List recent cloud browser workflow runs through the authenticated, pinned Cloudflare Worker.",
+  inputSchema: {}
+}, async () => {
+  const runs = await getCloudRuns();
+  return { content: [{ type: "text", text: JSON.stringify({ runs }) }] };
 });
 
 await server.connect(new StdioServerTransport());

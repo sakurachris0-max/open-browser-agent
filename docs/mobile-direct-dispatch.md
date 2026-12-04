@@ -9,7 +9,8 @@ The static GitHub Pages dashboard must never contain a GitHub token or app secre
 3. The Worker exchanges the authorization code server-side, verifies that the GitHub login is exactly **sakurachris0-max**, and creates a 10-minute AES-GCM-encrypted session.
 4. The encrypted session is returned only in the URL fragment. The page removes the fragment immediately and keeps the session in memory (not localStorage/sessionStorage).
 5. The page sends the task JSON to the Worker with a Bearer session. The Worker verifies the session and GitHub identity, validates the read-only task schema, and dispatches only **.github/workflows/cloud-browser-agent.yml** on **main**.
-6. GitHub Actions remains the execution environment. Results are read from the public workflow history/artifacts.
+6. Optionally, the page can POST the encrypted session to the Android Bridge at `http://127.0.0.1:8765/cloud-session`. This is a separate, authenticated loopback-only handoff; the Bridge keeps the encrypted value in RAM for at most 10 minutes. The local MCP process retrieves it through `GET /cloud-session` using the Bridge bearer token configured as `OBA_ANDROID_BRIDGE_TOKEN`.
+7. GitHub Actions remains the execution environment. Results are read from the public workflow history/artifacts.
 
 The Worker accepts requests only from the exact GitHub Pages origin. It has no endpoint for arbitrary GitHub API calls, repository writes, arbitrary workflow names, or arbitrary refs. The browser runner retains its own URL and network safety checks.
 
@@ -84,3 +85,22 @@ In **mobile/index.html**, set **DISPATCH_API_BASE** to the exact deployed Worker
 - GitHub App user tokens can be revoked by uninstalling the App or revoking the authorization.
 - A successful dispatch response means GitHub accepted the request, not that the browser task has completed.
 - The current design does not persist a server-side session or task history. It uses short-lived encrypted bearer sessions; deploy only to an account you control.
+
+
+## 5. Optional local MCP session handoff on Android
+
+1. Build and install the Android Bridge APK from the **Android Bridge Build** workflow.
+2. Open the Bridge app, start its API server, and copy the displayed Bridge Bearer token. Keep the server running.
+3. In the mobile dashboard, sign in with GitHub. Enter the Bridge token in the optional local MCP handoff field and tap **An lokale Bridge übertragen**.
+4. In the Termux shell used to launch the MCP server, enter the Bridge token at a hidden prompt and enable cloud dispatch:
+
+   ```sh
+   read -s OBA_ANDROID_BRIDGE_TOKEN
+   export OBA_ANDROID_BRIDGE_TOKEN
+   export OBA_CLOUD_DISPATCH_ENABLED=true
+   ```
+
+   Keep this shell session open when starting the MCP process. Do not paste the GitHub OAuth session into Termux or ChatGPT.
+5. The MCP client retrieves the encrypted session from `127.0.0.1:8765` on demand. The Bridge never writes it to disk and clears it when the service stops, the Bridge token rotates, or 10 minutes elapse.
+
+The browser may ask permission to access a local device/network endpoint. Allow this only for the trusted GitHub Pages dashboard. The Bridge endpoint accepts browser writes only from the exact dashboard origin and does not allow browser-origin reads of the stored session. If the local handoff is unavailable, direct dashboard dispatch and manual GitHub Actions dispatch remain independent.

@@ -58,13 +58,16 @@ For development, run `npm run dev`.
 | `browser_navigate` | Navigate to an HTTP(S) URL |
 | `browser_snapshot` | Read title, URL and visible page text |
 | `browser_accessibility_snapshot` | Read the accessibility tree for semantic page understanding |
-| `browser_click` | Click the first CSS selector match |
-| `browser_fill` | Fill a form control |
+| `browser_click` | Click the first CSS selector match using a one-time action permit |
+| `browser_fill` | Fill a form control using a one-time action permit |
 | `browser_wait` | Wait for a selector to become visible |
 | `browser_links` | Extract up to 200 HTTP(S) links with bounded text and URL lengths; credential-bearing and unsafe schemes are discarded |
 | `browser_screenshot` | Return a viewport screenshot |
-| `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace |
+| `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace; click/fill steps require individual action permits |
 | `browser_status` | Inspect session status |
+| `browser_approve_action` | Request a native Android confirmation before issuing a one-time action permit |
+| `cloud_browser_dispatch` | Dispatch a validated read-only task through the pinned Cloudflare Worker |
+| `cloud_browser_runs` | List recent cloud workflow runs through the authenticated Worker |
 | `browser_close` | Close browser while retaining its profile |
 
 ## Configuration
@@ -72,14 +75,24 @@ For development, run `npm run dev`.
 - `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 - `OBA_READ_ONLY`: set to `true` to block browser requests other than GET/HEAD. Defaults to `false` for backward compatibility. This is a network guard, not a complete approval system: GET requests and page-local clicks can still have side effects.
-- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable `browser_click`, `browser_fill`, and click/fill steps in `browser_run_steps`. Defaults to `false`; read-only inspection remains available without this setting. This is an explicit opt-in, not a per-action human approval system.
+- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable click/fill tools. Defaults to `false`. Every action additionally requires `browser_approve_action`, which sends the exact action, page URL, selector and (for fill) value to the authenticated Android Bridge. The Bridge displays a private notification; the user must open the native app and tap **Einmalig freigeben**. The resulting permit is one-time, short-lived and bound to the exact action, selector, value and browser session. Without the Bridge token, notification permission or a user tap, the operation fails closed.
 
-Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
+- `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.
+- `OBA_ANDROID_BRIDGE_TOKEN`: preferred on Android; the local MCP process uses this Bridge bearer token to retrieve the encrypted OAuth session from `127.0.0.1:8765` at request time.
+- `OBA_CLOUD_SESSION`: optional direct session override for controlled environments; never store it in source control or logs.
+- `OBA_CLOUD_DISPATCH_URL`: optional override accepted only when it exactly matches the pinned Worker host; arbitrary hosts are rejected.
+
+Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its click/fill tools require `OBA_ALLOW_INTERACTIONS=true`, a live authenticated Android Bridge and a separate native confirmation for every action. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
+
+
+## Android Bridge topology limitation
+
+The Android Bridge listens on `127.0.0.1:8765` only. The MCP process must therefore run on the same Android device; from a PC, `127.0.0.1` refers to that PC, not the phone. No remote tunnel is configured. In addition, the local Playwright browser path is not supported on Android/Termux in the current setup. The native approval handshake is implemented and tested at the protocol/unit level, but it is **not yet a complete end-to-end Android browser-control solution**. The next viable milestone is an Android Accessibility-based browser adapter or a separately secured remote Bridge transport.
 
 ## Mobile control dashboard
 
-A static, mobile-first dashboard is available at `mobile/index.html`. It prepares validated read-only task JSON, shows recent workflow runs, and supports both a manual GitHub Actions handoff and optional one-tap dispatch. The direct dispatch button is enabled only after the configured Cloudflare Worker returns a valid health response and a short-lived GitHub App session is established. If the Worker is unavailable or not configured, the dashboard keeps the manual GitHub workflow available and disables direct dispatch. The page stores no GitHub token or long-lived session.
+A static, mobile-first dashboard is available at `mobile/index.html`. It prepares validated read-only task JSON, shows recent workflow runs, supports direct GitHub Actions dispatch, and can transfer the short-lived encrypted OAuth session to the authenticated local Android Bridge for MCP use. and optional one-tap dispatch. The direct dispatch button is enabled only after the configured Cloudflare Worker returns a valid health response and a short-lived GitHub App session is established. If the Worker is unavailable or not configured, the dashboard keeps the manual GitHub workflow available and disables direct dispatch. The page stores no GitHub token or long-lived session.
 
 Deployment uses `.github/workflows/deploy-mobile-dashboard.yml`. In repository **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. After the deployment workflow succeeds, the dashboard is available at `https://sakurachris0-max.github.io/open-browser-agent/`.
 
@@ -109,7 +122,7 @@ REA is a separate reverse-engineering tool and is not required by this browser a
 
 1. Multi-tab and named-session support.
 2. Search and structured extraction adapters.
-3. Approval gates for sensitive actions and an append-only audit log.
+3. An append-only audit log for native user approvals, plus device-level testing of Android notification delivery and expiry behavior.
 4. Cancellation and richer per-step progress events.
 5. Expanded browser and MCP integration tests.
 

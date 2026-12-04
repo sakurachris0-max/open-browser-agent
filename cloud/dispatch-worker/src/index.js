@@ -235,14 +235,51 @@ async function dispatch(request, env, origin) {
     runsUrl: "https://github.com/" + OWNER + "/" + REPO + "/actions"
   }, 200, origin);
 }
+
+async function listRuns(request, env, origin) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer (.+)$/);
+  if (!match) return json({ error: "Sign in with GitHub before viewing cloud runs." }, 401, origin);
+  let session;
+  try {
+    session = await decryptSession(match[1], env.SESSION_SECRET);
+    await githubUser(session.accessToken);
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : "Session verification failed." }, 401, origin);
+  }
+  const endpoint = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=10";
+  const response = await fetch(endpoint, { headers: githubHeaders(session.accessToken) });
+  if (!response.ok) {
+    const details = await response.text();
+    return json({ error: "GitHub rejected the workflow run lookup (HTTP " + response.status + "). " + details.slice(0, 400) }, 502, origin);
+  }
+  const data = await response.json();
+  const runs = (Array.isArray(data.workflow_runs) ? data.workflow_runs : []).slice(0, 10).flatMap((run) => {
+    const id = Number(run.id);
+    const runNumber = Number(run.run_number);
+    const url = String(run.html_url || "");
+    if (!Number.isSafeInteger(id) || !Number.isSafeInteger(runNumber) ||
+        !/^https:\/\/github\.com\/sakurachris0-max\/open-browser-agent\/actions\/runs\/\d+$/.test(url)) return [];
+    return [{
+      id,
+      run_number: runNumber,
+      status: String(run.status || "unknown"),
+      conclusion: typeof run.conclusion === "string" ? run.conclusion : null,
+      html_url: url,
+      created_at: String(run.created_at || "")
+    }];
+  });
+  return json({ runs }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const expectedOrigin = allowedOrigin(env);
-    if (url.pathname === "/api/dispatch" && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
+    if ((url.pathname === "/api/dispatch" || url.pathname === "/api/runs") && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
     if (url.pathname === "/api/health" && origin && origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
-    if (request.method === "OPTIONS" && url.pathname === "/api/dispatch") {
+    if (request.method === "OPTIONS" && (url.pathname === "/api/dispatch" || url.pathname === "/api/runs")) {
       if (origin !== expectedOrigin) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: corsHeaders(expectedOrigin) });
     }
@@ -256,6 +293,10 @@ export default {
         env.SESSION_SECRET.length >= 32
       );
       return json({ ok: ready, ready, service: "open-browser-agent-dispatch" }, ready ? 200 : 503, expectedOrigin);
+    }
+    if (url.pathname === "/api/runs" && request.method === "GET") {
+      if (origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);
+      return listRuns(request, env, expectedOrigin);
     }
     if (url.pathname === "/api/dispatch" && request.method === "POST") {
       if (origin !== expectedOrigin) return json({ error: "Origin not allowed." }, 403, expectedOrigin);

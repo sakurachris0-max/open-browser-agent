@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ChatGPT Android Bridge</string>
+    <string name="accessibility_description">Ermöglicht der Bridge, den sichtbaren Browserstatus auf ausdrückliche Anfrage auszulesen.</string>
+</resources>

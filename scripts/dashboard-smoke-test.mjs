@@ -146,10 +146,44 @@ try {
   await dispatchPage.waitForFunction(() => document.querySelector("#dispatchStatus")?.textContent.includes("GitHub hat den Auftrag angenommen"));
   assert.equal(dispatchedBody.task_json ? JSON.parse(dispatchedBody.task_json).startUrl : null, "https://example.org/direct-dispatch");
   assert.match(await dispatchPage.locator("#dispatchStatus").innerText(), /GitHub hat den Auftrag angenommen/i);
+
+  let bridgeSessionBody = null;
+  let bridgePreflightSeen = false;
+  await dispatchPage.route("http://127.0.0.1:8765/**", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      bridgePreflightSeen = true;
+      await route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "https://sakurachris0-max.github.io",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "Authorization, Content-Type",
+          "access-control-allow-private-network": "true"
+        }
+      });
+      return;
+    }
+    bridgeSessionBody = JSON.parse(route.request().postData() ?? "{}");
+    assert.equal(route.request().headers()["authorization"], "Bearer bridge-smoke-token");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "access-control-allow-origin": "https://sakurachris0-max.github.io",
+        "access-control-allow-private-network": "true"
+      },
+      body: JSON.stringify({ ok: true, expiresInSeconds: 600 })
+    });
+  });
+  await dispatchPage.locator("#bridgeToken").fill("bridge-smoke-token");
+  await dispatchPage.locator("#transferSession").click();
+  await dispatchPage.waitForFunction(() => document.querySelector("#bridgeStatus")?.textContent.includes("Übertragen."));
+  assert.equal(bridgeSessionBody?.session, "smoke-test-session");
+  assert.equal(await dispatchPage.locator("#bridgeToken").inputValue(), "bridge-smoke-token");
   await dispatchPage.close();
 
   assert.deepEqual(errors, []);
-  console.log("Mobile dashboard smoke test passed: backend health gating, offline fallback, OAuth session handoff, direct dispatch, run history, JSON generation and URL validation.");
+  console.log("Mobile dashboard smoke test passed: backend health gating, offline fallback, OAuth session handoff, authenticated Android Bridge transfer, direct dispatch, run history, JSON generation and URL validation.");
 } finally {
   await browser.close();
 }
