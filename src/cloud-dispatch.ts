@@ -166,7 +166,7 @@ export async function getCloudRuns(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch
 ): Promise<CloudRun[]> {
-  const { worker, session } = credentials(env);
+  const { worker, session } = await credentials(env, fetchImpl);
   const response = await fetchImpl(worker + "/api/runs", {
     method: "GET",
     headers: {
