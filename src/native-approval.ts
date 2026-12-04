@@ -32,6 +32,14 @@ export async function requestNativeApproval(
     throw new Error("The current browser page URL is not eligible for approval.");
   }
 
+  const requestBody = JSON.stringify({
+    action, selector, ...(action === "fill" ? { value } : {}),
+    pageUrl: page.origin, browserSessionId
+  });
+  if (new TextEncoder().encode(requestBody).byteLength > 65_536) {
+    throw new Error("Native approval request exceeds the Android Bridge 65,536-byte limit.");
+  }
+
   let created: BridgeResponse;
   try {
     const response = await fetchImpl("http://127.0.0.1:8765/approval-request", {
@@ -41,10 +49,7 @@ export async function requestNativeApproval(
         "Content-Type": "application/json",
         "Authorization": `Bearer ${bridgeToken}`
       },
-      body: JSON.stringify({
-        action, selector, ...(action === "fill" ? { value } : {}),
-        pageUrl: page.origin, browserSessionId
-      }),
+      body: requestBody,
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(3000)
