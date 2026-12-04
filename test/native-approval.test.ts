@@ -59,3 +59,14 @@ test("native approval rejects a non-HTTP page URL before contacting Android", as
   );
   assert.equal(called, false);
 });
+
+test("native approval rejects a result from another browser session", async () => {
+  const fakeFetch: typeof fetch = async (input, init) => {
+    if (init?.method === "POST") return new Response(JSON.stringify({ ok: true, requestId }), { status: 202 });
+    return new Response(JSON.stringify({ status: "approved", browserSessionId: "another-session" }), { status: 200 });
+  };
+  await assert.rejects(
+    requestNativeApproval("click", "#submit", undefined, "https://example.com", "browser-session", token, fakeFetch),
+    /different browser session/
+  );
+});
