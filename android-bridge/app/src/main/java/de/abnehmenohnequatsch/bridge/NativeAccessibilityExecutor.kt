@@ -17,13 +17,13 @@ object NativeAccessibilityExecutor {
 
     fun execute(
         service: BridgeAccessibilityService,
-        request: BridgeApproval,
-        activeSessionId: String
+        request: BridgeApproval
     ): JSONObject {
         val browser = service.browserSnapshot()
         val packageName = browser.optString("activePackage", "")
         val origin = if (browser.isNull("origin")) null else browser.optString("origin")
         val snapshot = NativeBrowserSnapshot(packageName, origin)
+        val activeSessionId = if (browser.isNull("browserSessionId")) "" else browser.optString("browserSessionId")
 
         val action = when (request.action) {
             "click" -> NativeActionPolicy.Action.CLICK
