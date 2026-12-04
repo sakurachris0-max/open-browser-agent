@@ -39,6 +39,14 @@ class NativeTargetDescriptorTest {
     }
 
     @Test
+    fun directlyConstructedDescriptorsAreAlsoValidated() {
+        assertFalse(NativeTargetDescriptor(NativeTargetDescriptor.Kind.VIEW_ID, "#submit").isValid())
+        assertFalse(NativeTargetDescriptor(NativeTargetDescriptor.Kind.TEXT, " ").isValid())
+        assertFalse(NativeTargetDescriptor(NativeTargetDescriptor.Kind.TEXT, "x".repeat(501)).isValid())
+        assertTrue(NativeTargetDescriptor(NativeTargetDescriptor.Kind.VIEW_ID, "com.app:id/submit").isValid())
+    }
+
+    @Test
     fun enforcesLengthBounds() {
         assertNull(NativeTargetDescriptor.fromJson(JSONObject().put("text", "x".repeat(501))))
         assertNull(NativeTargetDescriptor.fromJson(JSONObject().put("viewId", "a".repeat(201))))
