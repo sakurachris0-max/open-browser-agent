@@ -80,7 +80,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     for (const required of [
       "browser_open", "browser_navigate", "browser_snapshot", "browser_fill",
       "browser_click", "browser_links", "browser_screenshot", "browser_status",
-      "browser_close", "browser_run_steps"
+      "browser_close", "browser_run_steps", "browser_approve_action"
     ]) {
       assert.ok(names.includes(required), `Missing MCP tool: ${required}`);
     }
@@ -90,11 +90,19 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     const navigated = await client.callTool({ name: "browser_navigate", arguments: { url: targetUrl } });
     assert.notEqual(navigated.isError, true);
 
+    const fillApproval = await client.callTool({
+      name: "browser_approve_action", arguments: { action: "fill", selector: "#message", value: "protocol verified" }
+    });
+    const fillRequestId = JSON.parse(fillApproval.content[0].text).approvalRequestId;
     const filled = await client.callTool({
-      name: "browser_fill", arguments: { selector: "#message", value: "protocol verified" }
+      name: "browser_fill", arguments: { selector: "#message", value: "protocol verified", approvalRequestId: fillRequestId }
     });
     assert.notEqual(filled.isError, true);
-    const clicked = await client.callTool({ name: "browser_click", arguments: { selector: "#send" } });
+    const clickApproval = await client.callTool({
+      name: "browser_approve_action", arguments: { action: "click", selector: "#send" }
+    });
+    const clickRequestId = JSON.parse(clickApproval.content[0].text).approvalRequestId;
+    const clicked = await client.callTool({ name: "browser_click", arguments: { selector: "#send", approvalRequestId: clickRequestId } });
     assert.notEqual(clicked.isError, true);
 
     const snapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
@@ -125,8 +133,8 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       arguments: {
         steps: [
           { action: "navigate", url: targetUrl },
-          { action: "fill", selector: "#message", value: "workflow verified" },
-          { action: "click", selector: "#send" },
+          { action: "fill", selector: "#message", value: "workflow verified", approvalRequestId: JSON.parse((await client.callTool({ name: "browser_approve_action", arguments: { action: "fill", selector: "#message", value: "workflow verified" } })).content[0].text).approvalRequestId },
+          { action: "click", selector: "#send", approvalRequestId: JSON.parse((await client.callTool({ name: "browser_approve_action", arguments: { action: "click", selector: "#send" } })).content[0].text).approvalRequestId },
           { action: "snapshot", maxChars: 5000 }
         ]
       }
@@ -145,7 +153,11 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     });
     assert.equal(invalidWorkflow.isError, true, "Unknown workflow-step fields must be rejected");
 
-    const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate" } });
+    const mutationApproval = await client.callTool({
+      name: "browser_approve_action", arguments: { action: "click", selector: "#mutate" }
+    });
+    const mutationRequestId = JSON.parse(mutationApproval.content[0].text).approvalRequestId;
+    const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate", approvalRequestId: mutationRequestId } });
     assert.notEqual(mutationClick.isError, true);
     const mutationWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#mutation-status[data-blocked="true"]' } });
     assert.notEqual(mutationWait.isError, true);
