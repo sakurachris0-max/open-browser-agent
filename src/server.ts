@@ -148,6 +148,7 @@ server.registerTool("browser_approve_action", {
   }
 }, async ({ action, selector, value }) => {
   assertInteractionEnabled();
+  currentPage();
   const approval = createApprovalRequest(action, selector, activeSession, value);
   return { content: [{ type: "text", text: JSON.stringify({ action, approvalRequestId: approval.approvalRequestId, expiresInMs: approval.expiresInMs, oneTime: true }) }] };
 });
