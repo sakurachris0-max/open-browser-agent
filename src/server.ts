@@ -141,7 +141,7 @@ server.registerTool("browser_status", {
 }));
 
 server.registerTool("browser_approve_action", {
-  description: "Request explicit one-time human confirmation in the native Android Bridge app for an exact action that will subsequently execute in the separate MCP Playwright browser. Accepts exactly one native Accessibility target descriptor (viewId, text, or contentDescription); this is not a CSS selector and does not execute an action on Android. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
+  description: "Request explicit one-time human confirmation in the native Android Bridge app for an action description. Accepts exactly one native Accessibility target descriptor (viewId, text, or contentDescription); this is not a CSS selector. This approval-only operation does not execute the action on Android or in the separate MCP Playwright browser. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
   inputSchema: {
     action: z.enum(["click", "fill"]),
     target: z.union([
