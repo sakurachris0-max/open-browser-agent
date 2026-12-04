@@ -127,3 +127,25 @@ test("cloud dispatch obtains the encrypted OAuth session from the authenticated 
   assert.equal(calls[0]?.url, "http://127.0.0.1:8765/cloud-session");
   assert.equal(calls[1]?.url, "https://open-browser-agent-dispatch.sakurachris0-max.workers.dev/api/dispatch");
 });
+
+test("cloud dispatch rejects JSON escaping expansion before contacting the Worker", async () => {
+  const oversized = JSON.stringify({
+    startUrl: "https://example.com",
+    steps: Array.from({ length: 8 }, () => ({
+      action: "wait",
+      selector: "\\\\".repeat(500)
+    }))
+  });
+  assert.doesNotThrow(() => validateCloudTaskJson(oversized));
+  const serializedRequest = JSON.stringify({ task_json: oversized });
+  assert.ok(new TextEncoder().encode(serializedRequest).byteLength > 11_000);
+  let called = false;
+  await assert.rejects(
+    () => dispatchCloudTask(oversized, env, async () => {
+      called = true;
+      throw new Error("Worker must not be called");
+    }),
+    /serialized cloud dispatch request exceeds/i
+  );
+  assert.equal(called, false);
+});
