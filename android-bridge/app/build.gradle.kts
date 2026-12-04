@@ -17,7 +17,8 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // Keep the new native executor installable beside the previously deployed debug APK.
+            applicationIdSuffix = ".debug.native"
             versionNameSuffix = "-debug"
         }
         release {
