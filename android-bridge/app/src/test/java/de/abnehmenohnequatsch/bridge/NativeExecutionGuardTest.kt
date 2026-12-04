@@ -81,4 +81,29 @@ class NativeExecutionGuardTest {
         ) as NativeExecutionGuard.Decision.Rejected
         assertEquals(NativeExecutionGuard.Rejection.VALUE_MISMATCH, result.reason)
     }
+    @Test
+    fun rejectsNonCanonicalExpectedOrigin() {
+        val invalidOrigins = listOf(
+            "HTTPS://example.com",
+            "https://Example.com",
+            "https://example.com/path",
+            "https://user:pass@example.com",
+            "https://example.com:443",
+            "javascript:alert(1)"
+        )
+        invalidOrigins.forEach { origin ->
+            val result = evaluate(request = request.copy(expectedOrigin = origin))
+                as NativeExecutionGuard.Decision.Rejected
+            assertEquals(NativeExecutionGuard.Rejection.INVALID_EXPECTED_ORIGIN, result.reason)
+        }
+    }
+
+    @Test
+    fun rejectsNonCanonicalActiveOrigin() {
+        val result = evaluate(
+            snapshot = NativeBrowserSnapshot("com.android.chrome", "https://Example.com")
+        ) as NativeExecutionGuard.Decision.Rejected
+        assertEquals(NativeExecutionGuard.Rejection.ORIGIN_UNAVAILABLE, result.reason)
+    }
+
 }
