@@ -44,6 +44,12 @@ object ApprovalRequestStore {
     }
 
     @Synchronized
+    fun getForDisplay(id: String): BridgeApproval? {
+        prune()
+        return requests[id]?.takeIf { it.status == "pending" }
+    }
+
+    @Synchronized
     fun readStatus(id: String): String {
         prune()
         val request = requests[id] ?: return "expired"
