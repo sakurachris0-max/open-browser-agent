@@ -7,6 +7,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
+import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -32,6 +33,7 @@ async function ensureBrowser(): Promise<Page> {
     });
   }
   page = context.pages()[0] ?? await context.newPage();
+  clearApprovalRequests(activeSession);
   activeSession = randomUUID();
   return page;
 }
@@ -68,20 +70,22 @@ server.registerTool("browser_snapshot", {
 });
 
 server.registerTool("browser_click", {
-  description: "Click the first CSS selector match. Requires OBA_ALLOW_INTERACTIONS=true.",
-  inputSchema: { selector: z.string().min(1).max(1000) }
-}, async ({ selector }) => {
+  description: "Click the first CSS selector match using a one-time approvalRequestId. Requires OBA_ALLOW_INTERACTIONS=true.",
+  inputSchema: { selector: z.string().min(1).max(1000), approvalRequestId: z.string().uuid() }
+}, async ({ selector, approvalRequestId }) => {
   assertInteractionEnabled();
+  consumeApprovalRequest(approvalRequestId, "click", selector, activeSession);
   const p = currentPage();
   await p.locator(selector).first().click({ timeout: 15000 });
   return { content: [{ type: "text", text: JSON.stringify({ clicked: selector, url: p.url(), title: await p.title() }) }] };
 });
 
 server.registerTool("browser_fill", {
-  description: "Fill an input, textarea or contenteditable element. Requires OBA_ALLOW_INTERACTIONS=true.",
-  inputSchema: { selector: z.string().min(1).max(1000), value: z.string().max(20000) }
-}, async ({ selector, value }) => {
+  description: "Fill an input, textarea or contenteditable element using a one-time approvalRequestId. Requires OBA_ALLOW_INTERACTIONS=true.",
+  inputSchema: { selector: z.string().min(1).max(1000), value: z.string().max(20000), approvalRequestId: z.string().uuid() }
+}, async ({ selector, value, approvalRequestId }) => {
   assertInteractionEnabled();
+  consumeApprovalRequest(approvalRequestId, "fill", selector, activeSession, value);
   await currentPage().locator(selector).first().fill(value, { timeout: 15000 });
   return { content: [{ type: "text", text: JSON.stringify({ filled: selector }) }] };
 });
@@ -134,11 +138,25 @@ server.registerTool("browser_status", {
   }) }]
 }));
 
+server.registerTool("browser_approve_action", {
+  description: "Issue a short-lived, one-time permit bound to one exact click or fill action. Requires OBA_ALLOW_INTERACTIONS=true.",
+  inputSchema: {
+    action: z.enum(["click", "fill"]),
+    selector: z.string().min(1).max(1000),
+    value: z.string().max(20000).optional()
+  }
+}, async ({ action, selector, value }) => {
+  assertInteractionEnabled();
+  const approval = createApprovalRequest(action, selector, activeSession, value);
+  return { content: [{ type: "text", text: JSON.stringify({ action, approvalRequestId: approval.approvalRequestId, expiresInMs: approval.expiresInMs, oneTime: true }) }] };
+});
+
 server.registerTool("browser_close", {
   description: "Close the browser context while retaining its persistent profile.",
   inputSchema: {}
 }, async () => {
   if (context) await context.close();
+  clearApprovalRequests(activeSession);
   context = undefined; page = undefined;
   return { content: [{ type: "text", text: "Browser context closed. Persistent profile retained." }] };
 });
@@ -155,8 +173,8 @@ server.registerTool("browser_accessibility_snapshot", {
 
 const WorkflowStep = z.discriminatedUnion("action", [
   z.object({ action: z.literal("navigate"), url: z.string().url() }).strict(),
-  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000) }).strict(),
-  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000) }).strict(),
+  z.object({ action: z.literal("click"), selector: z.string().min(1).max(1000), approvalRequestId: z.string().uuid() }).strict(),
+  z.object({ action: z.literal("fill"), selector: z.string().min(1).max(1000), value: z.string().max(20000), approvalRequestId: z.string().uuid() }).strict(),
   z.object({ action: z.literal("wait"), selector: z.string().min(1).max(1000), timeoutMs: z.number().int().min(100).max(60000).optional() }).strict(),
   z.object({ action: z.literal("snapshot"), maxChars: z.number().int().min(500).max(30000).optional() }).strict()
 ]);
@@ -178,11 +196,13 @@ server.registerTool("browser_run_steps", {
         result = { url: p.url(), title: await p.title() };
       } else if (step.action === "click") {
         assertInteractionEnabled();
+        consumeApprovalRequest(step.approvalRequestId, "click", step.selector, activeSession);
         const p = currentPage();
         await p.locator(step.selector).first().click({ timeout: 15000 });
         result = { url: p.url(), title: await p.title() };
       } else if (step.action === "fill") {
         assertInteractionEnabled();
+        consumeApprovalRequest(step.approvalRequestId, "fill", step.selector, activeSession, step.value);
         await currentPage().locator(step.selector).first().fill(step.value, { timeout: 15000 });
         result = { filled: step.selector };
       } else if (step.action === "wait") {
