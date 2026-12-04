@@ -8,6 +8,7 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
 import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
+import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -220,6 +221,22 @@ server.registerTool("browser_run_steps", {
   }
   const success = results.length === steps.length && results.every(item => item.ok);
   return { content: [{ type: "text", text: JSON.stringify({ runId, status: success ? "completed" : "failed", completedSteps: results.length, totalSteps: steps.length, results }) }], isError: !success };
+});
+
+server.registerTool("cloud_browser_dispatch", {
+  description: "Dispatch a bounded, read-only browser task to the pinned Cloudflare Worker and GitHub Actions runner. Requires explicit cloud opt-in and a short-lived dashboard session.",
+  inputSchema: { taskJson: z.string().min(1).max(9000) }
+}, async ({ taskJson }) => {
+  const result = await dispatchCloudTask(taskJson);
+  return { content: [{ type: "text", text: JSON.stringify(result) }] };
+});
+
+server.registerTool("cloud_browser_runs", {
+  description: "List recent cloud browser workflow runs through the authenticated, pinned Cloudflare Worker.",
+  inputSchema: {}
+}, async () => {
+  const runs = await getCloudRuns();
+  return { content: [{ type: "text", text: JSON.stringify({ runs }) }] };
 });
 
 await server.connect(new StdioServerTransport());
