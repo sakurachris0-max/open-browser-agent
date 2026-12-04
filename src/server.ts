@@ -7,7 +7,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
-import { clearApprovalRequests, consumeApprovalRequest, createApprovalRequest } from "./approval.js";
+import { clearApprovalRequests, consumeApprovalRequest } from "./approval.js";
 import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
 import { requestNativeApproval, type NativeTargetDescriptor } from "./native-approval.js";
 
@@ -160,11 +160,9 @@ server.registerTool("browser_approve_action", {
     action, target as NativeTargetDescriptor, value, p.url(), activeSession,
     process.env.OBA_ANDROID_BRIDGE_TOKEN ?? ""
   );
-  const approval = createApprovalRequest(action, JSON.stringify(target), activeSession, value);
   return { content: [{ type: "text", text: JSON.stringify({
-    action, approvalRequestId: approval.approvalRequestId,
-    expiresInMs: approval.expiresInMs, oneTime: true, humanConfirmed: true,
-    executionMode: "mcp_playwright_not_android_native"
+    action, target, oneTime: true, humanConfirmed: true,
+    executionMode: "approval_only_no_action_executed"
   }) }] };
 });
 
