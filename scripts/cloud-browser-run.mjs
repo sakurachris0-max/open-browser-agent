@@ -1,5 +1,4 @@
 import { mkdir, writeFile, appendFile } from "node:fs/promises";
-import { chromium } from "playwright";
 import { buildRunSummary } from "./report-summary.mjs";
 import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
@@ -37,6 +36,8 @@ try {
   }
 
   await assertPublicHttpUrl(task.startUrl);
+  // Load Playwright inside the guarded block so import/platform failures still produce a report.
+  const { chromium } = await import("playwright");
   browser = await chromium.launch({ headless: true });
   // Use one context-level policy so popups share the same request guard.
   // Service workers are disabled because they can otherwise bypass normal routing.
