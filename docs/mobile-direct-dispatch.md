@@ -92,7 +92,15 @@ In **mobile/index.html**, set **DISPATCH_API_BASE** to the exact deployed Worker
 1. Build and install the Android Bridge APK from the **Android Bridge Build** workflow.
 2. Open the Bridge app, start its API server, and copy the displayed Bridge Bearer token. Keep the server running.
 3. In the mobile dashboard, sign in with GitHub. Enter the Bridge token in the optional local MCP handoff field and tap **An lokale Bridge übertragen**.
-4. In the Termux shell used to launch the MCP server, enter the Bridge token at a hidden prompt and enable cloud dispatch:\n\n   ```sh\n   read -s OBA_ANDROID_BRIDGE_TOKEN\n   export OBA_ANDROID_BRIDGE_TOKEN\n   export OBA_CLOUD_DISPATCH_ENABLED=true\n   ```\n\n   Keep this shell session open when starting the MCP process. Do not paste the GitHub OAuth session into Termux or ChatGPT.
+4. In the Termux shell used to launch the MCP server, enter the Bridge token at a hidden prompt and enable cloud dispatch:
+
+   ```sh
+   read -s OBA_ANDROID_BRIDGE_TOKEN
+   export OBA_ANDROID_BRIDGE_TOKEN
+   export OBA_CLOUD_DISPATCH_ENABLED=true
+   ```
+
+   Keep this shell session open when starting the MCP process. Do not paste the GitHub OAuth session into Termux or ChatGPT.
 5. The MCP client retrieves the encrypted session from `127.0.0.1:8765` on demand. The Bridge never writes it to disk and clears it when the service stops, the Bridge token rotates, or 10 minutes elapse.
 
 The browser may ask permission to access a local device/network endpoint. Allow this only for the trusted GitHub Pages dashboard. The Bridge endpoint accepts browser writes only from the exact dashboard origin and does not allow browser-origin reads of the stored session. If the local handoff is unavailable, direct dashboard dispatch and manual GitHub Actions dispatch remain independent.
