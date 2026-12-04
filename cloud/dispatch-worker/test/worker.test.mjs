@@ -183,3 +183,63 @@ test("GitHub OAuth login refuses to start without App credentials", async () => 
   assert.match(await response.text(), /credentials or session security configuration are not configured/i);
 });
 
+
+
+test("Worker run lookup requires an authenticated owner session and returns bounded GitHub runs", async () => {
+  const token = await encryptSession({
+    accessToken: "ghu_test_token",
+    login: "sakurachris0-max",
+    exp: Math.floor(Date.now() / 1000) + 60
+  }, env.SESSION_SECRET);
+  const unauthorized = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/runs", {
+    headers: { Origin: origin }
+  }), env);
+  assert.equal(unauthorized.status, 401);
+
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === "https://api.github.com/user") {
+      assert.equal(new Headers(init.headers).get("Authorization"), "Bearer ghu_test_token");
+      return new Response(JSON.stringify({ login: "sakurachris0-max" }), { status: 200 });
+    }
+    if (url === "https://api.github.com/repos/sakurachris0-max/open-browser-agent/actions/workflows/cloud-browser-agent.yml/runs?per_page=10") {
+      return new Response(JSON.stringify({ workflow_runs: [{
+        id: 123,
+        run_number: 7,
+        status: "queued",
+        conclusion: null,
+        html_url: "https://github.com/sakurachris0-max/open-browser-agent/actions/runs/123",
+        created_at: "2026-12-04T10:00:00Z"
+      }, {
+        id: 999,
+        run_number: 8,
+        status: "completed",
+        conclusion: "success",
+        html_url: "https://attacker.example/not-github",
+        created_at: "2026-12-04T10:01:00Z"
+      }] }), { status: 200 });
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://dispatch.example.workers.dev/api/runs", {
+      headers: { Origin: origin, Authorization: "Bearer " + token }
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+    assert.deepEqual(await response.json(), { runs: [{
+      id: 123,
+      run_number: 7,
+      status: "queued",
+      conclusion: null,
+      html_url: "https://github.com/sakurachris0-max/open-browser-agent/actions/runs/123",
+      created_at: "2026-12-04T10:00:00Z"
+    }] });
+    assert.equal(requests.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
