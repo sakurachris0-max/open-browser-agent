@@ -72,7 +72,7 @@ server.registerTool("browser_snapshot", {
 });
 
 server.registerTool("browser_click", {
-  description: "Click the first CSS selector match using a one-time approvalRequestId. Requires OBA_ALLOW_INTERACTIONS=true.",
+  description: "Click the first CSS selector match in the MCP Playwright browser. This is not native Android execution. Requires OBA_ALLOW_INTERACTIONS=true and a matching one-time approvalRequestId.",
   inputSchema: { selector: z.string().min(1).max(1000), approvalRequestId: z.string().uuid() }
 }, async ({ selector, approvalRequestId }) => {
   assertInteractionEnabled();
@@ -83,7 +83,7 @@ server.registerTool("browser_click", {
 });
 
 server.registerTool("browser_fill", {
-  description: "Fill an input, textarea or contenteditable element using a one-time approvalRequestId. Requires OBA_ALLOW_INTERACTIONS=true.",
+  description: "Fill an input, textarea or contenteditable element in the MCP Playwright browser. This is not native Android execution. Requires OBA_ALLOW_INTERACTIONS=true and a matching one-time approvalRequestId.",
   inputSchema: { selector: z.string().min(1).max(1000), value: z.string().max(20000), approvalRequestId: z.string().uuid() }
 }, async ({ selector, value, approvalRequestId }) => {
   assertInteractionEnabled();
@@ -141,7 +141,7 @@ server.registerTool("browser_status", {
 }));
 
 server.registerTool("browser_approve_action", {
-  description: "Request explicit one-time human confirmation in the native Android Bridge app before authorizing one exact click or fill action. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
+  description: "Request explicit one-time human confirmation in the native Android Bridge app for an exact action that will subsequently execute in the separate MCP Playwright browser. This does not execute an action on Android. Requires OBA_ALLOW_INTERACTIONS=true and OBA_ANDROID_BRIDGE_TOKEN.",
   inputSchema: {
     action: z.enum(["click", "fill"]),
     selector: z.string().min(1).max(1000),
@@ -159,7 +159,8 @@ server.registerTool("browser_approve_action", {
   const approval = createApprovalRequest(action, selector, activeSession, value);
   return { content: [{ type: "text", text: JSON.stringify({
     action, approvalRequestId: approval.approvalRequestId,
-    expiresInMs: approval.expiresInMs, oneTime: true, humanConfirmed: true
+    expiresInMs: approval.expiresInMs, oneTime: true, humanConfirmed: true,
+    executionMode: "mcp_playwright_not_android_native"
   }) }] };
 });
 
