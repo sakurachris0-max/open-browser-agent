@@ -14,7 +14,7 @@ class ApprovalRequestStoreTest {
     fun approvalIsBoundToOneNativeUserDecisionAndConsumedOnce() {
         val request = ApprovalRequestStore.create(
             "fill", "#email", "person@example.com",
-            "https://example.com/form", "11111111-2222-4333-8444-555555555555"
+            "https://example.com", "11111111-2222-4333-8444-555555555555"
         )
         assertNotNull(request)
         assertEquals("pending", ApprovalRequestStore.readStatus(request!!.id).status)
@@ -38,6 +38,19 @@ class ApprovalRequestStoreTest {
         assertFalse(ApprovalRequestStore.decide(request.id, true))
         assertEquals("denied", ApprovalRequestStore.readStatus(request.id).status)
         assertEquals("expired", ApprovalRequestStore.readStatus(request.id).status)
+    }
+
+    @Test
+    fun approvalStoresOnlyCanonicalOriginAndRejectsSensitiveUrlComponents() {
+        val session = "11111111-2222-4333-8444-555555555555"
+        val request = ApprovalRequestStore.create("click", "#submit", null, "HTTPS://Example.COM:443/", session)
+        assertNotNull(request)
+        assertEquals("https://example.com", request!!.pageUrl)
+
+        assertNull(ApprovalRequestStore.create("click", "#submit", null, "https://example.com/account?id=secret", session))
+        assertNull(ApprovalRequestStore.create("click", "#submit", null, "https://example.com/path", session))
+        assertNull(ApprovalRequestStore.create("click", "#submit", null, "https://user:pass@example.com", session))
+        assertNull(ApprovalRequestStore.create("click", "#submit", null, "javascript:alert(1)", session))
     }
 
     @Test
