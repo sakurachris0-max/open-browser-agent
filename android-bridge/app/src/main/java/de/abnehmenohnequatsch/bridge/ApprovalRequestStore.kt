@@ -6,7 +6,7 @@ import java.util.UUID
 data class BridgeApproval(
     val id: String,
     val action: String,
-    val selector: String,
+    val target: NativeTargetDescriptor,
     val value: String?,
     val pageUrl: String,
     val browserSessionId: String,
@@ -22,15 +22,27 @@ object ApprovalRequestStore {
     private val requests = linkedMapOf<String, BridgeApproval>()
 
     @Synchronized
-    fun create(action: String, selector: String, value: String?, pageUrl: String, browserSessionId: String): BridgeApproval? {
+    fun create(
+        action: String,
+        target: NativeTargetDescriptor,
+        value: String?,
+        pageUrl: String,
+        browserSessionId: String
+    ): BridgeApproval? {
         prune()
         val safeOrigin = canonicalOrigin(pageUrl) ?: return null
-        if (action !in setOf("click", "fill") || selector.isBlank() || selector.length > 1000 ||
+        if (action !in setOf("click", "fill") ||
+            target.value.isBlank() ||
+            (target.kind == NativeTargetDescriptor.Kind.VIEW_ID && target.value.length > 200) ||
+            (target.kind != NativeTargetDescriptor.Kind.VIEW_ID && target.value.length > 500) ||
             runCatching { UUID.fromString(browserSessionId) }.isFailure ||
             (action == "fill" && (value == null || value.length > 20_000)) ||
-            (action == "click" && value != null) || requests.values.count { it.status == "pending" } >= MAX_PENDING) return null
+            (action == "click" && value != null) ||
+            requests.values.count { it.status == "pending" } >= MAX_PENDING
+        ) return null
+
         val request = BridgeApproval(
-            UUID.randomUUID().toString(), action, selector, value, safeOrigin, browserSessionId,
+            UUID.randomUUID().toString(), action, target, value, safeOrigin, browserSessionId,
             (System.nanoTime() / 1_000_000L) + TTL_MS
         )
         requests[request.id] = request
@@ -84,11 +96,10 @@ object ApprovalRequestStore {
     fun clear() { requests.clear() }
 
     private fun prune() {
-        val now = (System.nanoTime() / 1_000_000L)
+        val now = System.nanoTime() / 1_000_000L
         val iterator = requests.iterator()
         while (iterator.hasNext()) {
-            val item = iterator.next().value
-            if (item.expiresAtElapsedMs <= now) iterator.remove()
+            if (iterator.next().value.expiresAtElapsedMs <= now) iterator.remove()
         }
     }
 }
