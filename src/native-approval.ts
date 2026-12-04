@@ -11,7 +11,6 @@ type BridgeResponse = {
   browserSessionId?: string | null;
   error?: string;
   browserDetected?: boolean;
-  browserSessionId?: string | null;
   activePackage?: string;
   origin?: string | null;
   executed?: boolean;
