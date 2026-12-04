@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(TextView(this).apply { text = "Sitzungs-Bearer-Token (vertraulich):"; setPadding(0, 20, 0, 8) })
         token = TextView(this).apply { text = "Noch kein Token"; setTextIsSelectable(true); textSize = 12f }
         root.addView(token)
-        root.addView(TextView(this).apply { text = "Nur localhost: 127.0.0.1:8765. /state und /open verlangen Bearer-Authentifizierung. /ping liefert nur einen Minimalstatus. Der Cloudflare Tunnel wird separat eingerichtet."; textSize = 13f; setPadding(0, 20, 0, 0) })
+        root.addView(TextView(this).apply { text = "Nur localhost: 127.0.0.1:8765. Alle Endpunkte außer /ping verlangen den Bearer-Token. Die mobile Dashboard-Seite kann mit diesem Token eine kurzlebige GitHub-Sitzung an /cloud-session übertragen. Der MCP-Prozess liest sie lokal über GET /cloud-session. Sitzung bleibt nur im Arbeitsspeicher und läuft nach 10 Minuten ab. Kein Cloudflare Tunnel erforderlich."; textSize = 13f; setPadding(0, 20, 0, 0) })
         setContentView(root)
     }
 
