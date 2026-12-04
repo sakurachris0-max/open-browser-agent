@@ -63,7 +63,12 @@ class MainActivity : AppCompatActivity() {
         val details = buildString {
             append("Website: ").append(request.pageUrl).append("\n\n")
             append("Aktion: ").append(request.action.uppercase()).append("\n")
-            append("Element: ").append(request.selector)
+            val targetLabel = when (request.target.kind) {
+                NativeTargetDescriptor.Kind.VIEW_ID -> "View-ID"
+                NativeTargetDescriptor.Kind.TEXT -> "Exakter Text"
+                NativeTargetDescriptor.Kind.CONTENT_DESCRIPTION -> "Content-Description"
+            }
+            append("Ziel ($targetLabel): ").append(request.target.value)
             if (request.action == "fill") {
                 append("\n\nEinzutragender Inhalt:\n").append(request.value.orEmpty())
             }
