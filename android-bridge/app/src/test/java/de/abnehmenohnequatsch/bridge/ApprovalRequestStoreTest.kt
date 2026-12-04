@@ -17,12 +17,13 @@ class ApprovalRequestStoreTest {
             "https://example.com/form", "browser-session"
         )
         assertNotNull(request)
-        assertEquals("pending", ApprovalRequestStore.readStatus(request!!.id))
+        assertEquals("pending", ApprovalRequestStore.readStatus(request!!.id).status)
         assertNotNull(ApprovalRequestStore.getForDisplay(request.id))
         assertTrue(ApprovalRequestStore.decide(request.id, true))
         assertFalse(ApprovalRequestStore.decide(request.id, false))
-        assertEquals("approved", ApprovalRequestStore.readStatus(request.id))
-        assertEquals("expired", ApprovalRequestStore.readStatus(request.id))
+        assertEquals("approved", ApprovalRequestStore.readStatus(request.id).status)
+        assertEquals("browser-session", ApprovalRequestStore.readStatus(request.id).browserSessionId)
+        assertEquals("expired", ApprovalRequestStore.readStatus(request.id).status)
     }
 
     @Test
@@ -34,7 +35,7 @@ class ApprovalRequestStoreTest {
         assertNotNull(request)
         assertTrue(ApprovalRequestStore.decide(request!!.id, false))
         assertFalse(ApprovalRequestStore.decide(request.id, true))
-        assertEquals("denied", ApprovalRequestStore.readStatus(request.id))
+        assertEquals("denied", ApprovalRequestStore.readStatus(request.id).status)
         assertEquals("expired", ApprovalRequestStore.readStatus(request.id))
     }
 
