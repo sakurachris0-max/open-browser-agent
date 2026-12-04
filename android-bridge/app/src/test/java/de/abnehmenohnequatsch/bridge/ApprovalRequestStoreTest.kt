@@ -37,7 +37,7 @@ class ApprovalRequestStoreTest {
         assertTrue(ApprovalRequestStore.decide(request!!.id, false))
         assertFalse(ApprovalRequestStore.decide(request.id, true))
         assertEquals("denied", ApprovalRequestStore.readStatus(request.id).status)
-        assertEquals("expired", ApprovalRequestStore.readStatus(request.id))
+        assertEquals("expired", ApprovalRequestStore.readStatus(request.id).status)
     }
 
     @Test
