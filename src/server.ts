@@ -163,7 +163,6 @@ server.registerTool("browser_native_action", {
     action,
     target as NativeTargetDescriptor,
     value,
-    activeSession,
     process.env.OBA_ANDROID_BRIDGE_TOKEN ?? ""
   );
   return { content: [{ type: "text", text: JSON.stringify(result) }] };
