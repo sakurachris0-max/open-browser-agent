@@ -20,7 +20,7 @@ class BridgeHttpServer(
         if (session.uri == "/ping" && session.method == Method.GET) {
             return json(Response.Status.OK, JSONObject().put("ok", true).put("service", "chatgpt-android-bridge").put("apiVersion", 1))
         }
-        if (session.uri == "/cloud-session" && session.method == Method.OPTIONS) {
+        if ((session.uri == "/cloud-session" || session.uri == "/cloud-session/clear") && session.method == Method.OPTIONS) {
             return cloudSessionPreflight(session)
         }
         if (!authorized(session)) {
