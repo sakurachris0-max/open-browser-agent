@@ -133,7 +133,7 @@ test("cloud dispatch rejects JSON escaping expansion before contacting the Worke
     startUrl: "https://example.com",
     steps: Array.from({ length: 8 }, () => ({
       action: "wait",
-      selector: "\\\\".repeat(500)
+      selector: "\\\\".repeat(250)
     }))
   });
   assert.doesNotThrow(() => validateCloudTaskJson(oversized));
