@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Android Accessibility Bridge – lokaler Test</title>
+  <style>
+    body { font: 18px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+    section { border: 1px solid #888; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+    button, input { font: inherit; padding: .7rem; margin: .35rem 0; }
+    input { width: min(100%, 24rem); }
+    #result { min-height: 2rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lokaler Accessibility-Test</h1>
+    <p>Harmloser Test ohne Netzwerkzugriff, Tracking oder externe Skripte.</p>
+
+    <section aria-labelledby="button-heading">
+      <h2 id="button-heading">Klick-Ziel</h2>
+      <button id="aoa-test-click" type="button" aria-label="AOA Test Klickziel"
+        onclick="document.getElementById('result').textContent='CLICK_OK'">
+        Testklick ausführen
+      </button>
+      <p id="result" role="status" aria-live="polite">Noch nicht ausgeführt</p>
+    </section>
+
+    <section aria-labelledby="input-heading">
+      <h2 id="input-heading">Eingabe-Ziel</h2>
+      <label for="aoa-test-input">AOA Test Eingabefeld</label>
+      <input id="aoa-test-input" name="aoa-test-input" type="text"
+        autocomplete="off" autocapitalize="off" spellcheck="false"
+        aria-label="AOA Test Eingabefeld" placeholder="Nur Testtext eingeben">
+      <p>Das Feld enthält keine echten Zugangsdaten und sendet nichts ab.</p>
+    </section>
+
+    <section aria-labelledby="text-heading">
+      <h2 id="text-heading">Eindeutiger Text</h2>
+      <p>AOA_ACCESSIBILITY_SENTINEL_2026</p>
+    </section>
+  </main>
+</body>
+</html>
