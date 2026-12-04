@@ -12,6 +12,15 @@ data class NativeTargetDescriptor(
 ) {
     enum class Kind { VIEW_ID, TEXT, CONTENT_DESCRIPTION }
 
+    /** Validate even descriptors constructed directly in Kotlin, not only JSON input. */
+    fun isValid(): Boolean {
+        if (value.isBlank()) return false
+        return when (kind) {
+            Kind.VIEW_ID -> value.length <= MAX_VIEW_ID_LENGTH && VIEW_ID_PATTERN.matches(value)
+            Kind.TEXT, Kind.CONTENT_DESCRIPTION -> value.length <= MAX_TEXT_LENGTH
+        }
+    }
+
     companion object {
         private const val MAX_VIEW_ID_LENGTH = 200
         private const val MAX_TEXT_LENGTH = 500
@@ -30,18 +39,13 @@ data class NativeTargetDescriptor(
 
             val key = keys.single()
             val raw = json.opt(key) as? String ?: return null
-            if (raw.isBlank()) return null
-
-            return when (key) {
-                "viewId" -> raw.takeIf {
-                    it.length <= MAX_VIEW_ID_LENGTH && VIEW_ID_PATTERN.matches(it)
-                }?.let { NativeTargetDescriptor(Kind.VIEW_ID, it) }
-                "text" -> raw.takeIf { it.length <= MAX_TEXT_LENGTH }
-                    ?.let { NativeTargetDescriptor(Kind.TEXT, it) }
-                "contentDescription" -> raw.takeIf { it.length <= MAX_TEXT_LENGTH }
-                    ?.let { NativeTargetDescriptor(Kind.CONTENT_DESCRIPTION, it) }
-                else -> null
+            val descriptor = when (key) {
+                "viewId" -> NativeTargetDescriptor(Kind.VIEW_ID, raw)
+                "text" -> NativeTargetDescriptor(Kind.TEXT, raw)
+                "contentDescription" -> NativeTargetDescriptor(Kind.CONTENT_DESCRIPTION, raw)
+                else -> return null
             }
+            return descriptor.takeIf { it.isValid() }
         }
     }
 }
