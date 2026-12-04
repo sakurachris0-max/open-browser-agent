@@ -22,6 +22,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      # Keep the debug signing identity stable across CI builds so this side-by-side
+      # development APK can be updated without uninstalling the previous Bridge.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1-${{ runner.os }}
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
