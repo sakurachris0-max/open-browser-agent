@@ -7,7 +7,7 @@ The app exposes an HTTP API on `127.0.0.1:8765` only. Do not bind it to `0.0.0.0
 - `GET /ping`: minimal health check; intentionally unauthenticated.
 - `GET /state`: requires `Authorization: Bearer <session-token>`; reports whether the Accessibility service is connected.
 - `GET /browser`: requires the same Bearer token; reads only the foreground Chrome package and Chrome's address-bar node. It returns the origin (scheme + host + non-default port), never the path, query, fragment, page body, form fields, or page title.
-- `POST /open`: requires the Bearer token and accepts a JSON body containing an HTTPS URL. This is a navigation action and should only be called on explicit user request.
+- `POST /open`: requires the Bearer token and accepts a JSON body containing an HTTPS URL. This is a navigation action and should only be called on explicit user request.\n- `POST /cloud-session`: requires the Bearer token plus the exact GitHub Pages Origin. Accepts only the encrypted short-lived OAuth session and keeps it in process memory for at most 10 minutes.\n- `GET /cloud-session`: requires the Bearer token and no browser Origin header. Returns the encrypted session to a local MCP process only.\n- `POST /cloud-session/clear`: requires the Bearer token plus the exact GitHub Pages Origin and clears the in-memory session.\n- `OPTIONS /cloud-session` and `/cloud-session/clear`: allow only the exact GitHub Pages origin and the required Authorization/Content-Type headers, including Private Network Access preflight.
 
 ## Local verification on Android
 
@@ -24,7 +24,7 @@ Paste the session token only at the hidden prompt. Do not put it directly in she
 
 ## Privacy and exposure boundary
 
-- The HTTP listener is loopback-only.
+- The HTTP listener is loopback-only.\n- The cloud OAuth handoff accepts browser writes only from `https://sakurachris0-max.github.io`; no wildcard CORS is used.\n- Browser JavaScript cannot read `GET /cloud-session`; that route rejects requests carrying an Origin header.\n- The encrypted GitHub session is held only in RAM, expires after 10 minutes, and is cleared when the Bridge service stops or its Bearer token rotates.
 - Every endpoint except `/ping` requires the random session Bearer token.
 - Browser inspection is restricted to Google Chrome (`com.android.chrome`).
 - The current snapshot is metadata-only. It does not collect page text or interact with page controls.
