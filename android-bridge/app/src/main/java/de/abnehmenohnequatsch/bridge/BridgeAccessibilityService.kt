@@ -65,7 +65,7 @@ class BridgeAccessibilityService : AccessibilityService() {
                 }
                 val origin = raw?.let(::safeOrigin)
                 response.put("origin", origin ?: JSONObject.NULL)
-                if (origin == null) response.put("reason", "address_bar_unavailable")
+                if (origin == null) response.put("reason", "origin_unverified")
                 return response
             } finally {
                 nodes.forEach(::safelyRecycle)
@@ -78,8 +78,10 @@ class BridgeAccessibilityService : AccessibilityService() {
     // Only the origin is returned. Paths, query strings, fragments and credentials are discarded.
     private fun safeOrigin(raw: String): String? {
         return try {
-            val candidate = if (raw.startsWith("https://", true) || raw.startsWith("http://", true)) raw else "https://$raw"
-            val uri = Uri.parse(candidate)
+            // Chrome may hide the scheme in its collapsed omnibox. Never infer HTTPS:
+            // an inferred scheme could authorize an action against the wrong origin.
+            if (!raw.startsWith("https://", true) && !raw.startsWith("http://", true)) return null
+            val uri = Uri.parse(raw)
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
             if (scheme !in setOf("http", "https") || !uri.userInfo.isNullOrEmpty()) return null
