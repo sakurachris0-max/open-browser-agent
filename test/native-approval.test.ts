@@ -70,3 +70,15 @@ test("native approval rejects a result from another browser session", async () =
     /different browser session/
   );
 });
+
+test("native approval rejects an oversized UTF-8 payload before contacting Android", async () => {
+  let called = false;
+  await assert.rejects(
+    requestNativeApproval("fill", "#message", "😀".repeat(17_000), "https://example.com", "browser-session", token, async () => {
+      called = true;
+      throw new Error("fetch must not be called");
+    }),
+    /65,536-byte limit/
+  );
+  assert.equal(called, false);
+});
