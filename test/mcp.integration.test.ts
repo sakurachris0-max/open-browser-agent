@@ -65,6 +65,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
   env.OBA_HEADLESS = "true";
   env.OBA_READ_ONLY = "true";
   env.OBA_ALLOW_INTERACTIONS = "true";
+  delete env.OBA_ANDROID_BRIDGE_TOKEN;
 
   const transport = new StdioClientTransport({
     command: process.execPath,
