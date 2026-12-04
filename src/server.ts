@@ -9,6 +9,7 @@ import { z } from "zod";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
 import { clearApprovalRequests, consumeApprovalRequest } from "./approval.js";
 import { dispatchCloudTask, getCloudRuns } from "./cloud-dispatch.js";
+import { requestNativeApproval } from "./native-approval.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
@@ -146,10 +147,19 @@ server.registerTool("browser_approve_action", {
     selector: z.string().min(1).max(1000),
     value: z.string().max(20000).optional()
   }
-}, async () => ({
-  content: [{ type: "text", text: "Interactive actions are disabled: an independent human confirmation channel is not configured. No approval permit was issued." }],
-  isError: true
-}));
+}, async ({ action, selector, value }) => {
+  assertInteractionEnabled();
+  const p = currentPage();
+  await requestNativeApproval(
+    action, selector, value, p.url(), activeSession,
+    process.env.OBA_ANDROID_BRIDGE_TOKEN ?? ""
+  );
+  const approval = createApprovalRequest(action, selector, activeSession, value);
+  return { content: [{ type: "text", text: JSON.stringify({
+    action, approvalRequestId: approval.approvalRequestId,
+    expiresInMs: approval.expiresInMs, oneTime: true, humanConfirmed: true
+  }) }] };
+});
 
 server.registerTool("browser_close", {
   description: "Close the browser context while retaining its persistent profile.",
