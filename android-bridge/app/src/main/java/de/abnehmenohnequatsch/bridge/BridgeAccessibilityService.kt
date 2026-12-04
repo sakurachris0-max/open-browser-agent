@@ -26,7 +26,11 @@ class BridgeAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Switching away from Chrome invalidates the foreground browser session.
         // No page text or AccessibilityNodeInfo objects are cached.
-        if (event?.packageName?.toString() != CHROME_PACKAGE) {
+        val eventPackage = event?.packageName?.toString()
+        if (eventPackage != null &&
+            eventPackage != CHROME_PACKAGE &&
+            eventPackage != packageName &&
+            eventPackage != "com.android.systemui") {
             observedBrowserOrigin = null
             observedBrowserSessionId = null
         }
