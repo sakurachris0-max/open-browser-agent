@@ -93,24 +93,25 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     const fillApproval = await client.callTool({
       name: "browser_approve_action", arguments: { action: "fill", selector: "#message", value: "protocol verified" }
     });
-    const fillRequestId = JSON.parse(fillApproval.content[0].text).approvalRequestId;
+    assert.equal(fillApproval.isError, true, "Approval must fail without an independent human confirmation channel");
     const filled = await client.callTool({
-      name: "browser_fill", arguments: { selector: "#message", value: "protocol verified", approvalRequestId: fillRequestId }
+      name: "browser_fill", arguments: { selector: "#message", value: "protocol verified", approvalRequestId: "00000000-0000-4000-8000-000000000000" }
     });
-    assert.notEqual(filled.isError, true);
+    assert.equal(filled.isError, true, "A caller-supplied permit must not authorize a fill");
     const clickApproval = await client.callTool({
       name: "browser_approve_action", arguments: { action: "click", selector: "#send" }
     });
-    const clickRequestId = JSON.parse(clickApproval.content[0].text).approvalRequestId;
-    const clicked = await client.callTool({ name: "browser_click", arguments: { selector: "#send", approvalRequestId: clickRequestId } });
-    assert.notEqual(clicked.isError, true);
+    assert.equal(clickApproval.isError, true, "Approval must fail closed");
+    const clicked = await client.callTool({ name: "browser_click", arguments: { selector: "#send", approvalRequestId: "00000000-0000-4000-8000-000000000000" } });
+    assert.equal(clicked.isError, true, "A fabricated permit must not authorize a click");
 
     const snapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
     const snapshotText = snapshot.content
       .filter((part) => part.type === "text")
       .map((part) => part.text)
       .join("\\n");
-    assert.match(snapshotText, /Received: protocol verified/);
+    assert.match(snapshotText, /Idle/);
+    assert.doesNotMatch(snapshotText, /Received: protocol verified/);
 
     const links = await client.callTool({ name: "browser_links", arguments: {} });
     const linksText = links.content
@@ -133,8 +134,6 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       arguments: {
         steps: [
           { action: "navigate", url: targetUrl },
-          { action: "fill", selector: "#message", value: "workflow verified", approvalRequestId: JSON.parse((await client.callTool({ name: "browser_approve_action", arguments: { action: "fill", selector: "#message", value: "workflow verified" } })).content[0].text).approvalRequestId },
-          { action: "click", selector: "#send", approvalRequestId: JSON.parse((await client.callTool({ name: "browser_approve_action", arguments: { action: "click", selector: "#send" } })).content[0].text).approvalRequestId },
           { action: "snapshot", maxChars: 5000 }
         ]
       }
@@ -145,7 +144,8 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
       .map((part) => part.text)
       .join("\\n");
     assert.match(workflowText, /"status":"completed"/);
-    assert.match(workflowText, /Received: workflow verified/);
+    assert.match(workflowText, /"status":"completed"/);
+    assert.match(workflowText, /MCP browser control works/);
 
     const invalidWorkflow = await client.callTool({
       name: "browser_run_steps",
@@ -156,17 +156,15 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     const mutationApproval = await client.callTool({
       name: "browser_approve_action", arguments: { action: "click", selector: "#mutate" }
     });
-    const mutationRequestId = JSON.parse(mutationApproval.content[0].text).approvalRequestId;
-    const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate", approvalRequestId: mutationRequestId } });
-    assert.notEqual(mutationClick.isError, true);
-    const mutationWait = await client.callTool({ name: "browser_wait", arguments: { selector: '#mutation-status[data-blocked="true"]' } });
-    assert.notEqual(mutationWait.isError, true);
+    assert.equal(mutationApproval.isError, true);
+    const mutationClick = await client.callTool({ name: "browser_click", arguments: { selector: "#mutate", approvalRequestId: "00000000-0000-4000-8000-000000000000" } });
+    assert.equal(mutationClick.isError, true, "Mutation click must fail without a human-approved permit");
     const mutationSnapshot = await client.callTool({ name: "browser_snapshot", arguments: {} });
     const mutationText = mutationSnapshot.content
       .filter((part) => part.type === "text")
       .map((part) => part.text)
       .join("\\n");
-    assert.match(mutationText, /Network blocked/);
+    assert.match(mutationText, /Not attempted/);
     assert.equal(mutationRequests, 0, "Read-only mode must block POST before it reaches the server");
 
     const status = await client.callTool({ name: "browser_status", arguments: {} });
