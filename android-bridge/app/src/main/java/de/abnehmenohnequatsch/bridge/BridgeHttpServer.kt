@@ -150,7 +150,8 @@ class BridgeHttpServer(
             val pageUrl = body.optString("pageUrl")
             val browserSessionId = body.optString("browserSessionId")
             val parsedUrl = Uri.parse(pageUrl)
-            if (body.length() != (if (action == "fill") 5 else 4) ||
+            val expectedFields = if (action == "fill") 5 else 4
+            if (body.length() != expectedFields ||
                 parsedUrl.scheme !in listOf("http", "https") || parsedUrl.host.isNullOrBlank() ||
                 !parsedUrl.userInfo.isNullOrEmpty()) {
                 return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_approval_request"))
