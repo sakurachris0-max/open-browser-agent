@@ -1,5 +1,6 @@
 package de.abnehmenohnequatsch.bridge
 
+import java.net.URI
 import java.util.UUID
 
 data class BridgeApproval(
@@ -23,16 +24,36 @@ object ApprovalRequestStore {
     @Synchronized
     fun create(action: String, selector: String, value: String?, pageUrl: String, browserSessionId: String): BridgeApproval? {
         prune()
+        val safeOrigin = canonicalOrigin(pageUrl) ?: return null
         if (action !in setOf("click", "fill") || selector.isBlank() || selector.length > 1000 ||
-            pageUrl.length > 2048 || runCatching { UUID.fromString(browserSessionId) }.isFailure ||
+            runCatching { UUID.fromString(browserSessionId) }.isFailure ||
             (action == "fill" && (value == null || value.length > 20_000)) ||
             (action == "click" && value != null) || requests.values.count { it.status == "pending" } >= MAX_PENDING) return null
         val request = BridgeApproval(
-            UUID.randomUUID().toString(), action, selector, value, pageUrl, browserSessionId,
+            UUID.randomUUID().toString(), action, selector, value, safeOrigin, browserSessionId,
             (System.nanoTime() / 1_000_000L) + TTL_MS
         )
         requests[request.id] = request
         return request
+    }
+
+    private fun canonicalOrigin(raw: String): String? {
+        if (raw.length !in 1..2048) return null
+        return try {
+            val uri = URI(raw)
+            val scheme = uri.scheme?.lowercase() ?: return null
+            val host = uri.host?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
+            if (scheme !in setOf("http", "https") || uri.rawUserInfo != null ||
+                (uri.rawPath.isNotEmpty() && uri.rawPath != "/") ||
+                uri.rawQuery != null || uri.rawFragment != null ||
+                uri.port > 65535) return null
+            val port = when {
+                uri.port == 80 && scheme == "http" -> -1
+                uri.port == 443 && scheme == "https" -> -1
+                else -> uri.port
+            }
+            URI(scheme, null, host, port, null, null, null).toASCIIString()
+        } catch (_: Exception) { null }
     }
 
     @Synchronized
