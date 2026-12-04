@@ -58,13 +58,13 @@ For development, run `npm run dev`.
 | `browser_navigate` | Navigate to an HTTP(S) URL |
 | `browser_snapshot` | Read title, URL and visible page text |
 | `browser_accessibility_snapshot` | Read the accessibility tree for semantic page understanding |
-| `browser_click` | Click the first CSS selector match |
-| `browser_fill` | Fill a form control |
+| `browser_click` | Click the first CSS selector match using a one-time action permit |
+| `browser_fill` | Fill a form control using a one-time action permit |
 | `browser_wait` | Wait for a selector to become visible |
 | `browser_links` | Extract up to 200 HTTP(S) links with bounded text and URL lengths; credential-bearing and unsafe schemes are discarded |
 | `browser_screenshot` | Return a viewport screenshot |
-| `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace |
-| `browser_status` | Inspect session status |
+| `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace; click/fill steps require individual action permits |
+| `browser_status` | Inspect session status |\n| `browser_approve_action` | Issue a 30-second, one-time `approvalRequestId` bound to one exact click or fill action |\n| `cloud_browser_dispatch` | Dispatch a validated read-only task through the pinned Cloudflare Worker |\n| `cloud_browser_runs` | List recent cloud workflow runs through the authenticated Worker |
 | `browser_close` | Close browser while retaining its profile |
 
 ## Configuration
@@ -72,9 +72,9 @@ For development, run `npm run dev`.
 - `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 - `OBA_READ_ONLY`: set to `true` to block browser requests other than GET/HEAD. Defaults to `false` for backward compatibility. This is a network guard, not a complete approval system: GET requests and page-local clicks can still have side effects.
-- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable `browser_click`, `browser_fill`, and click/fill steps in `browser_run_steps`. Defaults to `false`; read-only inspection remains available without this setting. This is an explicit opt-in, not a per-action human approval system.
+- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable interactive browser actions. Defaults to `false`. Each click/fill additionally requires a 30-second, one-time `approvalRequestId` issued by `browser_approve_action` and bound to the exact action, selector, value (for fill), and active browser session. The permit is a scoped execution guard, not a separate human confirmation dialog.
 
-Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
+\n- `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.\n- `OBA_CLOUD_SESSION`: short-lived encrypted dashboard session returned by the GitHub OAuth flow; do not store it in source control or logs.\n- `OBA_CLOUD_DISPATCH_URL`: optional override accepted only when it exactly matches the pinned Worker host; arbitrary hosts are rejected.\n\nOnly HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
 
 ## Mobile control dashboard
