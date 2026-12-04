@@ -77,6 +77,7 @@ class BridgeAccessibilityService : AccessibilityService() {
                 response.put("addressBarDiagnostics", JSONObject()
                     .put("nodeCount", nodes.size)
                     .put("candidates", diagnostics))
+                response.put("chromeToolbarDiagnostics", inspectChromeToolbar(root))
 
                 val raw = nodes.firstNotNullOfOrNull { node ->
                     node.text?.toString()?.takeIf { it.isNotBlank() }
@@ -92,6 +93,58 @@ class BridgeAccessibilityService : AccessibilityService() {
         } finally {
             safelyRecycle(root)
         }
+    }
+
+    /**
+     * Inspects only shallow Chrome UI metadata. It never returns node text,
+     * descriptions, page content, URLs, or editable values. WebView subtrees
+     * are excluded so page content is not traversed.
+     */
+    private fun inspectChromeToolbar(root: AccessibilityNodeInfo): JSONObject {
+        val found = JSONArray()
+        var visited = 0
+        var securityIndicatorCount = 0
+        val maxNodes = 80
+        val maxDepth = 4
+
+        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+            if (visited >= maxNodes || depth > maxDepth) return
+            visited++
+            val className = node.className?.toString().orEmpty()
+            if (className == "android.webkit.WebView") return
+
+            val viewId = node.viewIdResourceName.orEmpty()
+            if (viewId.startsWith("com.android.chrome:id/")) {
+                val lowerId = viewId.lowercase()
+                val securityRelated = listOf("security", "secure", "lock", "connection").any { lowerId.contains(it) }
+                if (securityRelated) securityIndicatorCount++
+                found.put(JSONObject()
+                    .put("className", className)
+                    .put("viewId", viewId)
+                    .put("clickable", node.isClickable)
+                    .put("focusable", node.isFocusable)
+                    .put("editable", node.isEditable)
+                    .put("password", node.isPassword)
+                    .put("hasText", !node.text.isNullOrEmpty())
+                    .put("hasContentDescription", !node.contentDescription.isNullOrEmpty())
+                    .put("securityRelatedId", securityRelated))
+            }
+
+            for (index in 0 until node.childCount) {
+                if (visited >= maxNodes) break
+                val child = try { node.getChild(index) } catch (_: Exception) { null } ?: continue
+                try { visit(child, depth + 1) } finally { safelyRecycle(child) }
+            }
+        }
+
+        visit(root, 0)
+        return JSONObject()
+            .put("visitedNodeCount", visited)
+            .put("truncated", visited >= maxNodes)
+            .put("maxDepth", maxDepth)
+            .put("maxNodes", maxNodes)
+            .put("securityRelatedIdCount", securityIndicatorCount)
+            .put("nodes", found)
     }
 
     // Diagnostic output contains only explicit scheme names, sanitized origins and lengths.
