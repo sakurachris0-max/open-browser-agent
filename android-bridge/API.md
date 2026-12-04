@@ -1,0 +1,37 @@
+# Android Bridge – local API (MVP)
+
+The app exposes an HTTP API on `127.0.0.1:8765` only. Do not bind it to `0.0.0.0`.
+
+## Endpoints
+
+- `GET /ping`: minimal health check; intentionally unauthenticated.
+- `GET /state`: requires `Authorization: Bearer <session-token>`; reports whether the Accessibility service is connected.
+- `GET /browser`: requires the same Bearer token; reads only the foreground Chrome package and Chrome's address-bar node. It returns the origin (scheme + host + non-default port), never the path, query, fragment, page body, form fields, or page title.
+- `POST /open`: requires the Bearer token and accepts a JSON body containing an HTTPS URL. This is a navigation action and should only be called on explicit user request.
+
+## Local verification on Android
+
+Keep the Bridge app running and use Termux:
+
+```sh
+read -s TOKEN
+echo
+curl -sS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8765/browser
+unset TOKEN
+```
+
+Paste the session token only at the hidden prompt. Do not put it directly in shell history or share it in screenshots.
+
+## Privacy and exposure boundary
+
+- The HTTP listener is loopback-only.
+- Every endpoint except `/ping` requires the random session Bearer token.
+- Browser inspection is restricted to Google Chrome (`com.android.chrome`).
+- The current snapshot is metadata-only. It does not collect page text or interact with page controls.
+- URL paths and query parameters can contain account identifiers or secrets, so only the origin is returned.
+- Do not expose this service through a public tunnel until an additional edge-authentication layer (for example Cloudflare Access) is configured and independently verified.
+- Do not use this MVP for payments, account changes, message sending, publishing, deletion, or other irreversible actions.
+
+## Current limitations
+
+This MVP does not provide screenshots, DOM extraction, click/type/swipe actions, or browser automation. Those require separate design, permission review, explicit action confirmation, and tests before implementation.
