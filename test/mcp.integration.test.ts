@@ -81,7 +81,7 @@ test("MCP stdio integration: discover tools and control Chromium end-to-end", as
     for (const required of [
       "browser_open", "browser_navigate", "browser_snapshot", "browser_fill",
       "browser_click", "browser_links", "browser_screenshot", "browser_status",
-      "browser_close", "browser_run_steps", "browser_approve_action"
+      "browser_close", "browser_run_steps", "browser_approve_action", "browser_native_action"
     ]) {
       assert.ok(names.includes(required), `Missing MCP tool: ${required}`);
     }
