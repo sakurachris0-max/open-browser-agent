@@ -14,7 +14,7 @@ class ApprovalRequestStoreTest {
     fun approvalIsBoundToOneNativeUserDecisionAndConsumedOnce() {
         val request = ApprovalRequestStore.create(
             "fill", "#email", "person@example.com",
-            "https://example.com/form", "browser-session"
+            "https://example.com/form", "11111111-2222-4333-8444-555555555555"
         )
         assertNotNull(request)
         assertEquals("pending", ApprovalRequestStore.readStatus(request!!.id).status)
@@ -23,7 +23,7 @@ class ApprovalRequestStoreTest {
         assertFalse(ApprovalRequestStore.decide(request.id, false))
         val result = ApprovalRequestStore.readStatus(request.id)
         assertEquals("approved", result.status)
-        assertEquals("browser-session", result.browserSessionId)
+        assertEquals("11111111-2222-4333-8444-555555555555", result.browserSessionId)
         assertEquals("expired", ApprovalRequestStore.readStatus(request.id).status)
     }
 
@@ -31,7 +31,7 @@ class ApprovalRequestStoreTest {
     fun deniedRequestCannotBeApprovedOrReused() {
         val request = ApprovalRequestStore.create(
             "click", "#submit", null,
-            "https://example.com", "browser-session"
+            "https://example.com", "11111111-2222-4333-8444-555555555555"
         )
         assertNotNull(request)
         assertTrue(ApprovalRequestStore.decide(request!!.id, false))
