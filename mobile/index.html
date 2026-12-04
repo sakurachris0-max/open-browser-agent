@@ -47,6 +47,15 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 <button id="dispatchTask" type="button" disabled>Cloud-Auftrag starten</button>
 <button id="disconnectGithub" class="secondary" type="button" hidden>Verbindung auf diesem Gerät beenden</button>
 <div id="dispatchStatus" class="dispatch-status" aria-live="polite">Nach der GitHub-Anmeldung kannst du den Auftrag direkt aus diesem Dashboard starten.</div>
+<div class="bridge-handoff">
+<h3>Optionale Übergabe an den lokalen MCP-Server</h3>
+<p class="hint">Wenn die ChatGPT Android Bridge auf diesem Handy läuft, kannst du die kurzlebige GitHub-Sitzung direkt an <code>127.0.0.1:8765</code> übertragen. Sie wird dort nur im Arbeitsspeicher gehalten und nach spätestens 10 Minuten gelöscht.</p>
+<label for="bridgeToken">Android-Bridge-Bearer-Token</label>
+<input id="bridgeToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token aus der Android-Bridge-App">
+<button id="transferSession" class="secondary" type="button" disabled>An lokale Bridge übertragen</button>
+<div id="bridgeStatus" class="dispatch-status" aria-live="polite">Die Übergabe ist optional. Der direkte Cloud-Auftrag funktioniert unabhängig davon.</div>
+<p class="hint">Der Token wird nicht gespeichert. Für den lokalen MCP-Prozess muss derselbe Token zusätzlich als <code>OBA_ANDROID_BRIDGE_TOKEN</code> gesetzt sein. Er wird nicht an GitHub oder Cloudflare gesendet.</p>
+</div>
 <a href="https://github.com/sakurachris0-max/open-browser-agent/blob/main/docs/mobile-direct-dispatch.md" target="_blank" rel="noopener" class="hint">Einrichtung des sicheren Dispatch-Backends ansehen ↗</a>
 </section>
 <section class="card">
@@ -78,6 +87,8 @@ main{max-width:760px;margin:auto;padding:24px 16px 56px}.top{display:flex;align-
 <script>
 const $=id=>document.getElementById(id);let current="";
 const DISPATCH_API_BASE="https://open-browser-agent-dispatch.sakurachris0-max.workers.dev";
+const ANDROID_BRIDGE_URL="http://127.0.0.1:8765";
+let bridgeSessionTransferred=false;
 let dispatchSession="";
 let dispatchBackendReady=false;
 const fragment=new URLSearchParams(location.hash.slice(1));
@@ -89,6 +100,7 @@ function renderDispatchAuth(){
  $("connectGithub").disabled=!configured||Boolean(dispatchSession);
  $("dispatchTask").disabled=!configured||!dispatchSession;
  $("disconnectGithub").hidden=!dispatchSession;
+ $("transferSession").disabled=!dispatchSession;
 }
 async function checkDispatchBackend(){
  try{
@@ -99,7 +111,34 @@ async function checkDispatchBackend(){
  renderDispatchAuth();
 }
 $("connectGithub").addEventListener("click",()=>{if(!dispatchBackendReady)return;location.href=DISPATCH_API_BASE+"/auth/login"});
-$("disconnectGithub").addEventListener("click",()=>{dispatchSession="";$("dispatchStatus").textContent="Sitzung auf diesem Gerät beendet. Für den nächsten Auftrag erneut anmelden.";$("dispatchStatus").className="dispatch-status";renderDispatchAuth()});
+$("bridgeToken").addEventListener("input",()=>{$("transferSession").disabled=!dispatchSession||!$("bridgeToken").value.trim()});
+$("transferSession").addEventListener("click",async()=>{
+ const token=$("bridgeToken").value.trim();
+ if(!dispatchSession||!token){$("bridgeStatus").textContent="Bitte zuerst GitHub verbinden und den Android-Bridge-Token eingeben.";$("bridgeStatus").className="dispatch-status bad";return}
+ const button=$("transferSession");button.disabled=true;button.textContent="Übertrage lokal …";
+ try{
+  const response=await fetch(ANDROID_BRIDGE_URL+"/cloud-session",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({session:dispatchSession})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  bridgeSessionTransferred=true;
+  $("bridgeStatus").textContent="Übertragen. Die lokale Bridge hält die verschlüsselte Sitzung höchstens "+(data.expiresInSeconds||600)+" Sekunden im Arbeitsspeicher. Jetzt kann der MCP-Prozess sie mit OBA_ANDROID_BRIDGE_TOKEN abrufen.";
+  $("bridgeStatus").className="dispatch-status good";
+ }catch(error){
+  $("bridgeStatus").textContent="Lokale Übergabe fehlgeschlagen: "+(error instanceof Error?error.message:"Unbekannter Fehler")+". Prüfe, ob die Android Bridge läuft und der Browser den lokalen Netzwerkzugriff erlaubt.";
+  $("bridgeStatus").className="dispatch-status bad";
+ }finally{button.textContent="An lokale Bridge übertragen";button.disabled=!dispatchSession||!$("bridgeToken").value.trim()}
+});
+
+$("disconnectGithub").addEventListener("click",async()=>{
+ const token=$("bridgeToken").value.trim();
+ if(bridgeSessionTransferred&&token){
+  try{await fetch(ANDROID_BRIDGE_URL+"/cloud-session/clear",{method:"POST",headers:{"Authorization":"Bearer "+token}})}catch{}
+ }
+ dispatchSession="";bridgeSessionTransferred=false;$("bridgeToken").value="";
+ $("dispatchStatus").textContent="Dashboard-Sitzung beendet.";$("dispatchStatus").className="dispatch-status";
+ $("bridgeStatus").textContent="Die lokale Sitzung wurde gelöscht, sofern die Bridge erreichbar war. Andernfalls läuft sie spätestens nach 10 Minuten ab.";
+ $("bridgeStatus").className="dispatch-status";renderDispatchAuth();
+});
 $("dispatchTask").addEventListener("click",async()=>{
  if(!dispatchSession){$("dispatchStatus").textContent="Bitte zuerst mit GitHub verbinden.";$("dispatchStatus").className="dispatch-status bad";return}
  if(!current){$("dispatchStatus").textContent="Erstelle zuerst einen JSON-Auftrag.";$("dispatchStatus").className="dispatch-status bad";return}
