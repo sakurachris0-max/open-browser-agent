@@ -42,6 +42,8 @@ class BridgeHttpServer(
             session.uri == "/cloud-session" && session.method == Method.POST -> storeCloudSession(session)
             session.uri == "/cloud-session" && session.method == Method.GET -> readCloudSession(session)
             session.uri == "/cloud-session/clear" && session.method == Method.POST -> clearCloudSession(session)
+            session.uri == "/approval-request" && session.method == Method.POST -> createApprovalRequest(session)
+            session.uri.startsWith("/approval-request/") && session.method == Method.GET -> approvalRequestStatus(session)
             else -> json(Response.Status.NOT_FOUND, JSONObject().put("error", "not_found"))
         }
     }
@@ -127,6 +129,56 @@ class BridgeHttpServer(
             addHeader("Vary", "Origin")
             addHeader("Access-Control-Allow-Private-Network", "true")
         }
+
+    private fun createApprovalRequest(session: IHTTPSession): Response {
+        if (!session.headers["origin"].isNullOrBlank()) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "local_process_only"))
+        }
+        if (!(session.headers["content-type"] ?: "").lowercase().contains("application/json")) {
+            return json(Response.Status.UNSUPPORTED_MEDIA_TYPE, JSONObject().put("error", "application_json_required"))
+        }
+        val length = session.headers["content-length"]?.toLongOrNull() ?: 0L
+        if (length !in 1..65_536) return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_body_size"))
+        return try {
+            val files = HashMap<String, String>()
+            session.parseBody(files)
+            val raw = files["postData"] ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "missing_body"))
+            val body = JSONObject(raw)
+            val action = body.optString("action")
+            val selector = body.optString("selector")
+            val value = if (body.has("value") && !body.isNull("value")) body.optString("value") else null
+            val pageUrl = body.optString("pageUrl")
+            val browserSessionId = body.optString("browserSessionId")
+            val parsedUrl = Uri.parse(pageUrl)
+            if (body.length() != if (action == "fill") 5 else 4 ||
+                parsedUrl.scheme !in listOf("http", "https") || parsedUrl.host.isNullOrBlank() ||
+                !parsedUrl.userInfo.isNullOrEmpty()) {
+                return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_approval_request"))
+            }
+            val request = ApprovalRequestStore.create(action, selector, value, pageUrl, browserSessionId)
+                ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "approval_request_rejected"))
+            if (!ApprovalNotifier.show(appContext, request)) {
+                ApprovalRequestStore.decide(request.id, false)
+                ApprovalRequestStore.readStatus(request.id)
+                return json(Response.Status.SERVICE_UNAVAILABLE, JSONObject().put("error", "approval_notifications_disabled"))
+            }
+            json(Response.Status.ACCEPTED, JSONObject().put("ok", true).put("requestId", request.id).put("expiresInSeconds", 30))
+        } catch (_: Exception) {
+            json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_approval_request"))
+        }
+    }
+
+    private fun approvalRequestStatus(session: IHTTPSession): Response {
+        if (!session.headers["origin"].isNullOrBlank()) {
+            return json(Response.Status.FORBIDDEN, JSONObject().put("error", "local_process_only"))
+        }
+        val id = session.uri.removePrefix("/approval-request/")
+        if (!Regex("^[0-9a-fA-F-]{36}$").matches(id)) {
+            return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_request_id"))
+        }
+        val status = ApprovalRequestStore.readStatus(id)
+        return json(Response.Status.OK, JSONObject().put("status", status))
+    }
 
     private fun handleOpen(session: IHTTPSession): Response {
         val length = session.headers["content-length"]?.toLongOrNull() ?: 0L
