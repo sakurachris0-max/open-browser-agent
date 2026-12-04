@@ -65,7 +65,7 @@ For development, run `npm run dev`.
 | `browser_screenshot` | Return a viewport screenshot |
 | `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace; click/fill steps require individual action permits |
 | `browser_status` | Inspect session status |
-| `browser_approve_action` | Issue a 30-second, one-time `approvalRequestId` bound to one exact click or fill action |
+| `browser_approve_action` | Disabled fail-closed until an independent human confirmation channel is configured |
 | `cloud_browser_dispatch` | Dispatch a validated read-only task through the pinned Cloudflare Worker |
 | `cloud_browser_runs` | List recent cloud workflow runs through the authenticated Worker |
 | `browser_close` | Close browser while retaining its profile |
@@ -75,7 +75,7 @@ For development, run `npm run dev`.
 - `OBA_PROFILE_DIR`: persistent browser profile directory. Defaults to `~/.open-browser-agent/profile`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 - `OBA_READ_ONLY`: set to `true` to block browser requests other than GET/HEAD. Defaults to `false` for backward compatibility. This is a network guard, not a complete approval system: GET requests and page-local clicks can still have side effects.
-- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable interactive browser actions. Defaults to `false`. Each click/fill additionally requires a 30-second, one-time `approvalRequestId` issued by `browser_approve_action` and bound to the exact action, selector, value (for fill), and active browser session. The permit is a scoped execution guard, not a separate human confirmation dialog.
+- `OBA_ALLOW_INTERACTIONS`: set to `true` to enable the interaction gate. Defaults to `false`. **Interactive actions remain fail-closed in this release** because the MCP server does not yet have an independent human confirmation channel. `browser_approve_action` deliberately returns an error and issues no permit; a model/client cannot approve its own action. Do not treat the old one-time permit mechanism as human consent.
 
 
 - `OBA_CLOUD_DISPATCH_ENABLED`: set to `true` to enable the optional MCP cloud-dispatch tools. Defaults to disabled.
@@ -118,7 +118,7 @@ REA is a separate reverse-engineering tool and is not required by this browser a
 
 1. Multi-tab and named-session support.
 2. Search and structured extraction adapters.
-3. Approval gates for sensitive actions and an append-only audit log.
+3. An independent human confirmation channel for sensitive actions, followed by an append-only audit log. Until that is implemented, browser click/fill actions remain disabled.
 4. Cancellation and richer per-step progress events.
 5. Expanded browser and MCP integration tests.
 
