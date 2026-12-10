@@ -97,6 +97,12 @@ Use the connected GitHub integration from ChatGPT for repository work; verify it
 
 The Claude-specific client guide remains available as an optional legacy setup, but it is not the recommended operating path.
 
+## Optional TinyFish Agent API
+
+An optional, manually triggered TinyFish integration is available for read-only web research. It runs on GitHub Actions and stores the API key only as the repository Actions secret `TINYFISH_API_KEY`. It does not replace the local Playwright MCP server or the existing Cloud Browser Agent workflow.
+
+Setup, run instructions, limitations and troubleshooting: [docs/tinyfish-integration.md](docs/tinyfish-integration.md). Workflow: **Actions → TinyFish Agent**. Agent usage is metered by TinyFish; use only public sites and read-only research tasks.
+
 ## Development
 
 Run `npm run check` for TypeScript compilation and unit tests. GitHub Actions runs the same checks on pushes and pull requests.
