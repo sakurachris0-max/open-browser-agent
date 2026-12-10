@@ -1,0 +1,49 @@
+name: TinyFish Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Public HTTP(S) website for read-only research"
+        required: true
+        type: string
+        default: "https://example.com"
+      goal:
+        description: "Research or extraction task (max 6,000 characters; read-only only)"
+        required: true
+        type: string
+        default: "Summarize the main purpose of this website and list its key sections."
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tinyfish-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tinyfish:
+    name: Run TinyFish read-only research
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run TinyFish Agent API
+        env:
+          TINYFISH_API_KEY: ${{ secrets.TINYFISH_API_KEY }}
+          TINYFISH_TARGET_URL: ${{ inputs.target_url }}
+          TINYFISH_GOAL: ${{ inputs.goal }}
+          ARTIFACT_DIR: artifacts
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/tinyfish-agent-run.mjs
+
+      - name: Upload TinyFish result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tinyfish-agent-results-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
