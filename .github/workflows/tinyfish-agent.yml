@@ -1,6 +1,9 @@
 name: TinyFish Agent
 
 on:
+  push:
+    branches:
+      - test/tinyfish-example-smoke
   workflow_dispatch:
     inputs:
       target_url:
@@ -33,8 +36,8 @@ jobs:
       - name: Run TinyFish Agent API
         env:
           TINYFISH_API_KEY: ${{ secrets.TINYFISH_API_KEY }}
-          TINYFISH_TARGET_URL: ${{ inputs.target_url }}
-          TINYFISH_GOAL: ${{ inputs.goal }}
+          TINYFISH_TARGET_URL: ${{ inputs.target_url || 'https://example.com' }}
+          TINYFISH_GOAL: ${{ inputs.goal || 'Read the public example.com homepage and return its page title, a short description of its purpose, and the visible main heading.' }}
           ARTIFACT_DIR: artifacts
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/tinyfish-agent-run.mjs
