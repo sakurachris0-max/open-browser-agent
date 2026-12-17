@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { summarizeAudit } from "../scripts/dependency-audit-report.mjs";
+import { summarizeAudit } from "../scripts/audit-summary.mjs";
 
 test("summarizes direct and transitive npm audit findings without losing advisory detail", () => {
   const report = summarizeAudit({
