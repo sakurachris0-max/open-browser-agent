@@ -8,6 +8,10 @@ This is an original implementation. It is not affiliated with TinyFish and does 
 
 **Early MVP — local browser control.** The first version exposes browser lifecycle, navigation, page snapshots, CSS-selector interaction, waits, link extraction and screenshots. It does not yet provide a hosted browser fleet, search API, CAPTCHA solving, stealth/evasion or a self-directed LLM planner. The connected assistant supplies the reasoning loop by calling MCP tools.
 
+## Autonomous orchestration architecture
+
+The assistant is the planner and orchestrator; this repository supplies browser execution. The additive v1 architecture, risk policy, approval boundaries, provider exclusions and implementation phases are documented in [docs/autonomous-orchestration-architecture.md](docs/autonomous-orchestration-architecture.md). The cloud browser remains strictly read-only; consequential actions require explicit, action-specific approval through the host assistant.
+
 ## Requirements
 
 - Node.js 20+
@@ -75,7 +79,6 @@ For development, run `npm run dev`.
 - `OBA_ALLOW_INTERACTIONS`: set to `true` to enable `browser_click`, `browser_fill`, and click/fill steps in `browser_run_steps`. Defaults to `false`; read-only inspection remains available without this setting. This is an explicit opt-in, not a per-action human approval system.
 
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
-
 
 ## Mobile control dashboard
 
