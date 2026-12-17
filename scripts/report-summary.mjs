@@ -3,7 +3,7 @@ function clean(value, max = 1200) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/[\\*_{}\[\]()#+.!|>~]/g, "\\$&")
-    .split(String.fromCharCode(96)).join("\\\\" + String.fromCharCode(96))
+    .split(String.fromCharCode(96)).join("\\" + String.fromCharCode(96))
     .replace(/[\r\n]+/g, " ")
     .slice(0, max);
 }
@@ -37,6 +37,6 @@ export function buildRunSummary(report, runUrl = "") {
     lines.push("");
   }
   lines.push("## Files", "", "- report.json — complete machine-readable result", "- browser.png — full-page browser screenshot", "- summary.md — this human-readable summary", "");
-  if (runUrl && /^https:\\/\\//.test(runUrl)) lines.push("[Open this GitHub Actions run](" + runUrl + ")", "");
-  return lines.join("\\n");
+  if (runUrl && /^https:\/\//.test(runUrl)) lines.push("[Open this GitHub Actions run](" + runUrl + ")", "");
+  return lines.join("\n");
 }
