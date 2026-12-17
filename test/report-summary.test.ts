@@ -16,7 +16,7 @@ test("includes run identity, total duration and per-step duration", () => {
   });
   assert.match(summary, /gha-420-1/);
   assert.match(summary, /1200 ms/);
-  assert.match(summary, /extract_text: OK \\(300 ms\\)/);
+  assert.match(summary, /extract_text: OK \(300 ms\)/);
 });
 
 test("escapes HTML-sensitive and Markdown-sensitive untrusted page text", () => {
