@@ -1,4 +1,4 @@
-const DEFAULT_MAX_PROGRESS_EVENTS = 27;
+const DEFAULT_MAX_PROGRESS_EVENTS = 28;
 
 export function createCancellationController() {
   let cancelled = false;
