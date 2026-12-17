@@ -12,9 +12,10 @@
     "start": "node dist/server.js",
     "dev": "tsx src/server.ts",
     "test": "node --import tsx --test test/*.test.ts",
-    "check": "npm run build && npm test",
+    "check": "npm run build && npm test && npm run audit:diagnostic",
     "rea:setup": "npx -y rea-agents@latest setup",
-    "test:dispatch-worker": "node --test cloud/dispatch-worker/test/*.test.mjs"
+    "test:dispatch-worker": "node --test cloud/dispatch-worker/test/*.test.mjs",
+    "audit:diagnostic": "node scripts/dependency-audit-report.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
