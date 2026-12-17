@@ -170,7 +170,8 @@ Status: partially implemented on this branch; not complete.
 - [x] Include run identity and durations in the Markdown summary.
 - [x] Escape HTML-sensitive characters in untrusted page-derived summary text.
 - [ ] Standardize run identity and outcomes across the local MCP runtime.
-- [ ] Add explicit cancellation and bounded progress reporting.
+- [x] Add SIGINT/SIGTERM cancellation with a distinct `cancelled` run state.
+- [x] Emit bounded, sanitized JSON progress events for task and step lifecycle transitions (maximum 28 events for the 12-step contract).
 - [ ] Ensure reports distinguish dispatch accepted from task completed.
 - [ ] Add an end-to-end cloud-run report fixture and verify artifact handling.
 - Continue to avoid persisting browser session secrets or sensitive form data.
