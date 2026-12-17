@@ -53,6 +53,7 @@ try {
   progress({ type: "task_started", totalSteps: task.steps.length });
   await assertPublicHttpUrl(task.startUrl);
   browser = await chromium.launch({ headless: true });
+  cancellation.throwIfCancelled();
   // Use one context-level policy so popups share the same request guard.
   // Service workers are disabled because they can otherwise bypass normal routing.
   const context = await browser.newContext({
