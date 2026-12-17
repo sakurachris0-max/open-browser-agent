@@ -178,6 +178,8 @@ Status: partially implemented on this branch; not complete.
 
 ### Phase 4 — Per-action approval protocol
 
+Threat model: [`docs/per-action-approval-threat-model.md`](./per-action-approval-threat-model.md). This is a design-only artifact; no approval token is issued or consumed, and consequential interactions remain disabled.
+
 Design a short-lived, task-scoped approval token bound to:
 - the task/run identifier,
 - the exact action and target,
@@ -187,8 +189,7 @@ Design a short-lived, task-scoped approval token bound to:
 
 The token must be issued only after explicit user approval by the host
 assistant. Never use a reusable global boolean as a substitute. This phase
-requires a threat model and security tests before enabling consequential
-browser interactions.
+requires implementation of the complete security test matrix, independent security review, and explicit enablement approval before consequential browser interactions.
 
 ### Phase 5 — Domain adapters
 
