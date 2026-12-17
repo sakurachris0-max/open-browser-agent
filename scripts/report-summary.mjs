@@ -3,12 +3,12 @@ function clean(value, max = 1200) {
 }
 export function buildRunSummary(report, runUrl = "") {
   const status = report?.status === "success" ? "SUCCESS" : "FAILED";
-  const lines = ["# Cloud Browser Agent — Run summary", "", `**Status:** ${status}`, `**Requested URL:** ${clean(report?.requestedUrl || "not available", 500)}`, `**Final URL:** ${clean(report?.finalUrl || "not available", 500)}`, `**Page title:** ${clean(report?.title || "not available", 300)}`, `**HTTP status:** ${clean(report?.initialHttpStatus ?? "not available", 30)}`, `**Timestamp (UTC):** ${clean(report?.timestamp || "not available", 80)}`, ""];
+  const lines = ["# Cloud Browser Agent — Run summary", "", `**Status:** ${status}`, `**Run ID:** ${clean(report?.runId || "not available", 100)}`, `**Duration:** ${clean(report?.durationMs ?? "not available", 30)} ms`, `**Requested URL:** ${clean(report?.requestedUrl || "not available", 500)}`, `**Final URL:** ${clean(report?.finalUrl || "not available", 500)}`, `**Page title:** ${clean(report?.title || "not available", 300)}`, `**HTTP status:** ${clean(report?.initialHttpStatus ?? "not available", 30)}`, `**Timestamp (UTC):** ${clean(report?.timestamp || "not available", 80)}`, ""];
   if (report?.error) lines.push("## Error", "", clean(report.error, 1500), "");
   if (Array.isArray(report?.results)) {
     lines.push("## Step results", "");
     for (const item of report.results) {
-      lines.push(`- Step ${Number(item.index) + 1} — ${clean(item.action, 80)}: ${item.ok ? "OK" : "FAILED"}`);
+      lines.push(`- Step ${Number(item.index) + 1} — ${clean(item.action, 80)}: ${item.ok ? "OK" : "FAILED"} (${clean(item.durationMs ?? "n/a", 30)} ms)`);
       if (item.error) lines.push(`  - Error: ${clean(item.error, 800)}`);
       const result = item.result;
       if (typeof result?.text === "string") lines.push(`  - Extracted text: ${clean(result.text, 1400)}`);
