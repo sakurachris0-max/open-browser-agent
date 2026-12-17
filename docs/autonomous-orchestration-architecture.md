@@ -161,11 +161,19 @@ untrusted and sanitized before being rendered in reports.
 
 ### Phase 3 — Runtime observability
 
-- Standardize task/run IDs and per-step outcomes across local and cloud
-  execution.
-- Add explicit cancellation and bounded progress reporting.
-- Ensure reports distinguish dispatch accepted from task completed.
-- Avoid persisting browser session secrets or sensitive page content.
+Status: partially implemented on this branch; not complete.
+
+- [x] Add a stable GitHub Actions run ID (including attempt) and UUID-based
+  local run ID to cloud reports.
+- [x] Record ISO start/end timestamps and non-negative total/per-step
+  durations.
+- [x] Include run identity and durations in the Markdown summary.
+- [x] Escape HTML-sensitive characters in untrusted page-derived summary text.
+- [ ] Standardize run identity and outcomes across the local MCP runtime.
+- [ ] Add explicit cancellation and bounded progress reporting.
+- [ ] Ensure reports distinguish dispatch accepted from task completed.
+- [ ] Add an end-to-end cloud-run report fixture and verify artifact handling.
+- Continue to avoid persisting browser session secrets or sensitive form data.
 
 ### Phase 4 — Per-action approval protocol
 
