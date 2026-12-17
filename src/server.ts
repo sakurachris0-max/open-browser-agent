@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { chromium, type BrowserContext, type Page } from "playwright";
-import { z } from "zod";
+import { z } from "zod/v4";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
