@@ -5,11 +5,14 @@ import { assertPublicHttpUrl } from "./url-safety.mjs";
 import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 import { parseTaskJson } from "./task-schema.mjs";
 import { sanitizeMetadataResult, sanitizeExtractedLinks } from "./metadata-safety.mjs";
+import { createRunId, buildTiming } from "./run-observability.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
 const outputDir = process.env.ARTIFACT_DIR ?? "artifacts";
 const runUrl = process.env.GITHUB_RUN_URL ?? "";
+const runId = createRunId();
+const runStartedAt = Date.now();
 
 async function saveReport(report) {
   await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
@@ -62,6 +65,7 @@ try {
   const results = [];
   for (let index = 0; index < task.steps.length; index++) {
     const step = task.steps[index];
+    const stepStartedAt = Date.now();
     try {
       let result;
       if (step.action === "navigate") {
@@ -103,10 +107,10 @@ try {
         await page.screenshot({ path: `${outputDir}/browser.png`, fullPage: true });
         result = { screenshot: "browser.png" };
       }
-      results.push({ index, action: step.action, ok: true, result });
+      results.push({ index, action: step.action, ok: true, ...buildTiming(stepStartedAt, Date.now()), result });
       if (blockedRequest) throw new Error(`A browser request was blocked: ${blockedRequest}`);
     } catch (error) {
-      results.push({ index, action: step.action, ok: false, error: error instanceof Error ? error.message : String(error) });
+      results.push({ index, action: step.action, ok: false, ...buildTiming(stepStartedAt, Date.now()), error: error instanceof Error ? error.message : String(error) });
       break;
     }
   }
@@ -116,6 +120,8 @@ try {
   }
   const success = results.length === task.steps.length && results.every((item) => item.ok) && !blockedRequest;
   const report = {
+    runId,
+    ...buildTiming(runStartedAt, Date.now()),
     status: success ? "success" : "failed",
     requestedUrl: task.startUrl,
     finalUrl: page.url(),
@@ -128,7 +134,7 @@ try {
   await saveReport(report);
   if (!success) process.exitCode = 1;
 } catch (error) {
-  const report = { status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
+  const report = { runId, ...buildTiming(runStartedAt, Date.now()), status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
   await saveReport(report);
   process.exitCode = 1;
 } finally {
