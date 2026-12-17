@@ -107,8 +107,8 @@ try {
         await page.screenshot({ path: `${outputDir}/browser.png`, fullPage: true });
         result = { screenshot: "browser.png" };
       }
-      results.push({ index, action: step.action, ok: true, ...buildTiming(stepStartedAt, Date.now()), result });
       if (blockedRequest) throw new Error(`A browser request was blocked: ${blockedRequest}`);
+      results.push({ index, action: step.action, ok: true, ...buildTiming(stepStartedAt, Date.now()), result });
     } catch (error) {
       results.push({ index, action: step.action, ok: false, ...buildTiming(stepStartedAt, Date.now()), error: error instanceof Error ? error.message : String(error) });
       break;
