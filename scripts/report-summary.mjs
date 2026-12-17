@@ -1,5 +1,5 @@
 function clean(value, max = 1200) {
-  return String(value ?? "").replace(/[\\*_{}\[\]()#+.!|>~]/g, "\\$&").split(String.fromCharCode(96)).join("\\`").replace(/[\r\n]+/g, " ").slice(0, max);
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/[\\*_{}\[\]()#+.!|>~]/g, "\\return String(value ?? "").replace(/[\\*_{}\[\]()#+.!|>~]/g, "\\$&").split(String.fromCharCode(96)).join("\\`").replace(/[\r\n]+/g, " ").slice(0, max);").split(String.fromCharCode(96)).join("\\`").replace(/[\r\n]+/g, " ").slice(0, max);
 }
 export function buildRunSummary(report, runUrl = "") {
   const status = report?.status === "success" ? "SUCCESS" : "FAILED";
