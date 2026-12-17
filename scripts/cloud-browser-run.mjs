@@ -6,6 +6,7 @@ import { assertReadOnlyPublicRequest } from "./request-policy.mjs";
 import { parseTaskJson } from "./task-schema.mjs";
 import { sanitizeMetadataResult, sanitizeExtractedLinks } from "./metadata-safety.mjs";
 import { createRunId, buildTiming } from "./run-observability.mjs";
+import { createCancellationController, createProgressReporter } from "./run-control.mjs";
 
 const rawUrl = process.env.TARGET_URL ?? "https://example.com";
 const rawTask = process.env.TASK_JSON ?? "";
@@ -13,6 +14,15 @@ const outputDir = process.env.ARTIFACT_DIR ?? "artifacts";
 const runUrl = process.env.GITHUB_RUN_URL ?? "";
 const runId = createRunId();
 const runStartedAt = Date.now();
+const cancellation = createCancellationController();
+const progress = createProgressReporter((event) => console.log(JSON.stringify({ progress: event })));
+const handleCancellationSignal = () => {
+  cancellation.cancel();
+  progress({ type: "cancellation_requested" });
+  if (browser) void browser.close().catch(() => {});
+};
+process.once("SIGINT", handleCancellationSignal);
+process.once("SIGTERM", handleCancellationSignal);
 
 async function saveReport(report) {
   await writeFile(`${outputDir}/report.json`, JSON.stringify(report, null, 2));
@@ -39,6 +49,8 @@ try {
     };
   }
 
+  cancellation.throwIfCancelled();
+  progress({ type: "task_started", totalSteps: task.steps.length });
   await assertPublicHttpUrl(task.startUrl);
   browser = await chromium.launch({ headless: true });
   // Use one context-level policy so popups share the same request guard.
@@ -61,12 +73,16 @@ try {
     }
   });
 
+  cancellation.throwIfCancelled();
   const firstResponse = await page.goto(task.startUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+  cancellation.throwIfCancelled();
   const results = [];
   for (let index = 0; index < task.steps.length; index++) {
     const step = task.steps[index];
     const stepStartedAt = Date.now();
+    progress({ type: "step_started", stepIndex: index, totalSteps: task.steps.length, action: step.action });
     try {
+      cancellation.throwIfCancelled();
       let result;
       if (step.action === "navigate") {
         await assertPublicHttpUrl(step.url);
@@ -107,22 +123,30 @@ try {
         await page.screenshot({ path: `${outputDir}/browser.png`, fullPage: true });
         result = { screenshot: "browser.png" };
       }
+      cancellation.throwIfCancelled();
       if (blockedRequest) throw new Error(`A browser request was blocked: ${blockedRequest}`);
       results.push({ index, action: step.action, ok: true, ...buildTiming(stepStartedAt, Date.now()), result });
+      progress({ type: "step_completed", stepIndex: index, totalSteps: task.steps.length, action: step.action });
     } catch (error) {
-      results.push({ index, action: step.action, ok: false, ...buildTiming(stepStartedAt, Date.now()), error: error instanceof Error ? error.message : String(error) });
+      const wasCancelled = cancellation.isCancelled();
+      results.push({
+        index, action: step.action, ok: false, status: wasCancelled ? "cancelled" : "failed",
+        ...buildTiming(stepStartedAt, Date.now()),
+        error: wasCancelled ? "Run cancelled by SIGINT or SIGTERM." : error instanceof Error ? error.message : String(error)
+      });
+      progress({ type: wasCancelled ? "step_cancelled" : "step_failed", stepIndex: index, totalSteps: task.steps.length, action: step.action });
       break;
     }
   }
 
-  if (!results.some((item) => item.action === "screenshot" && item.ok)) {
+  if (!cancellation.isCancelled() && !results.some((item) => item.action === "screenshot" && item.ok)) {
     await page.screenshot({ path: `${outputDir}/browser.png`, fullPage: true });
   }
-  const success = results.length === task.steps.length && results.every((item) => item.ok) && !blockedRequest;
+  const success = results.length === task.steps.length && results.every((item) => item.ok) && !blockedRequest && !cancellation.isCancelled();
   const report = {
     runId,
     ...buildTiming(runStartedAt, Date.now()),
-    status: success ? "success" : "failed",
+    status: cancellation.isCancelled() ? "cancelled" : success ? "success" : "failed",
     requestedUrl: task.startUrl,
     finalUrl: page.url(),
     initialHttpStatus: firstResponse?.status() ?? null,
@@ -132,11 +156,20 @@ try {
     timestamp: new Date().toISOString()
   };
   await saveReport(report);
+  progress({ type: cancellation.isCancelled() ? "task_cancelled" : success ? "task_completed" : "task_failed", totalSteps: task.steps.length });
   if (!success) process.exitCode = 1;
 } catch (error) {
-  const report = { runId, ...buildTiming(runStartedAt, Date.now()), status: "failed", error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() };
+  const cancelled = cancellation.isCancelled();
+  const report = {
+    runId, ...buildTiming(runStartedAt, Date.now()), status: cancelled ? "cancelled" : "failed",
+    error: cancelled ? "Run cancelled by SIGINT or SIGTERM." : error instanceof Error ? error.message : String(error),
+    timestamp: new Date().toISOString()
+  };
   await saveReport(report);
+  progress({ type: cancelled ? "task_cancelled" : "task_failed" });
   process.exitCode = 1;
 } finally {
+  process.removeListener("SIGINT", handleCancellationSignal);
+  process.removeListener("SIGTERM", handleCancellationSignal);
   if (browser) await browser.close();
 }
