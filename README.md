@@ -70,6 +70,12 @@ For development, run `npm run dev`.
 | `browser_run_steps` | Execute up to 25 ordered actions with a per-step result trace |
 | `browser_status` | Inspect session status |
 | `browser_close` | Close browser while retaining its profile |
+| `browser_plan_task` | Create a bounded plan using a configured local OpenAI-compatible LLM |
+| `browser_request_action_approval` | Create an exact, five-minute approval request for a consequential action |
+| `browser_grant_action_approval` | Grant one pending request after explicit user approval |
+| `browser_deny_action_approval` | Deny or cancel a pending approval |
+| `browser_execute_approved_action` | Execute one approved login, purchase, or message action |
+| `browser_dispatch_approved_deployment` | Dispatch one approved GitHub Actions workflow |
 
 ## Configuration
 
@@ -77,6 +83,12 @@ For development, run `npm run dev`.
 - `OBA_HEADLESS`: set to `false` to show the browser window where a display is available. Defaults to headless.
 - `OBA_READ_ONLY`: set to `true` to block browser requests other than GET/HEAD. Defaults to `false` for backward compatibility. This is a network guard, not a complete approval system: GET requests and page-local clicks can still have side effects.
 - `OBA_ALLOW_INTERACTIONS`: set to `true` to enable `browser_click`, `browser_fill`, and click/fill steps in `browser_run_steps`. Defaults to `false`; read-only inspection remains available without this setting. This is an explicit opt-in, not a per-action human approval system.
+- `OBA_LLM_BASE_URL`: base URL of a local OpenAI-compatible chat-completions server. Defaults to `http://127.0.0.1:11434/v1`.
+- `OBA_LLM_MODEL`: model name exposed by the local compatible server. Required for `browser_plan_task`.
+- `OBA_LLM_API_KEY`: optional bearer token for the local compatible server.
+- `OBA_APPROVAL_HOST_SECRET`: required host signing secret for consequential action approvals. Keep it out of source control.
+- `GITHUB_TOKEN`: required only for an approved GitHub Actions deployment dispatch.
+- `GITHUB_API_URL`: optional GitHub API base URL. Defaults to `https://api.github.com`.
 
 Only HTTP and HTTPS navigation is accepted. URLs with embedded credentials are rejected. Browser profiles contain login cookies and other sensitive session data; keep the profile directory private and never commit it. The local MCP browser is not a network sandbox: it can reach localhost, private LAN services and any sites available to the machine, and its interaction tools can click and fill forms only when `OBA_ALLOW_INTERACTIONS=true` is explicitly configured. GET requests and page scripts can still have side effects even when `OBA_READ_ONLY=true`. Connect it only to a trusted assistant/client and use trusted tasks. Do not expose the stdio server through an unauthenticated network bridge.
 
@@ -118,9 +130,9 @@ REA is a separate reverse-engineering tool and is not required by this browser a
 
 1. Multi-tab and named-session support.
 2. Search and structured extraction adapters.
-3. Approval gates for sensitive actions and an append-only audit log.
-4. Cancellation and richer per-step progress events.
-5. Expanded browser and MCP integration tests.
+3. Durable approval replay storage and append-only audit logging.
+4. Independent approval-protocol security review.
+5. Domain-specific verified login, checkout, messaging, and deployment adapters.
 
 ## License
 
