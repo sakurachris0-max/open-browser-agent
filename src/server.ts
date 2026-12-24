@@ -7,12 +7,15 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { z } from "zod/v4";
 import { assertInteractionEnabled, validateTargetUrl } from "./security.js";
+import { ApprovalRegistry, type ApprovalAction } from "./approval.js";
+import { planTask } from "./planner.js";
 
 const server = new McpServer({ name: "open-browser-agent", version: "0.1.0" });
 const profileDir = path.resolve(process.env.OBA_PROFILE_DIR ?? path.join(homedir(), ".open-browser-agent", "profile"));
 let context: BrowserContext | undefined;
 let page: Page | undefined;
 let activeSession = randomUUID();
+const approvals = new ApprovalRegistry();
 
 async function ensureBrowser(): Promise<Page> {
   if (context && page && !page.isClosed()) return page;
@@ -151,6 +154,175 @@ server.registerTool("browser_accessibility_snapshot", {
   const p = currentPage();
   const snapshot = await p.locator("body").ariaSnapshot();
   return { content: [{ type: "text", text: JSON.stringify({ url: p.url(), title: await p.title(), accessibility: snapshot.slice(0, maxChars ?? 16000) }) }] };
+});
+
+server.registerTool("browser_plan_task", {
+  description: "Create a bounded, schema-validated plan using a configured local OpenAI-compatible LLM.",
+  inputSchema: {
+    intent: z.string().min(1).max(4000),
+    context: z.unknown().optional()
+  }
+}, async ({ intent, context }) => {
+  const plan = await planTask(intent, context);
+  return { content: [{ type: "text", text: JSON.stringify(plan) }] };
+});
+
+server.registerTool("browser_request_action_approval", {
+  description: "Request exact, short-lived approval for a login, purchase, message, or deployment action.",
+  inputSchema: {
+    taskId: z.string().min(1).max(128),
+    runId: z.string().min(1).max(128),
+    action: z.enum(["login", "purchase", "send_message", "deploy"]),
+    target: z.string().min(1).max(2000),
+    parameters: z.unknown()
+  }
+}, async ({ taskId, runId, action, target, parameters }) => {
+  const request = approvals.request(taskId, runId, action as ApprovalAction, target, parameters);
+  return { content: [{ type: "text", text: JSON.stringify({
+    requestId: request.requestId,
+    status: request.status,
+    taskId: request.taskId,
+    runId: request.runId,
+    action: request.action,
+    target: request.target,
+    parameterDigest: request.parameterDigest,
+    expiresAt: request.expiresAt
+  }) }] };
+});
+
+server.registerTool("browser_grant_action_approval", {
+  description: "Grant a pending approval only after explicit authenticated user approval; requires OBA_APPROVAL_HOST_SECRET.",
+  inputSchema: {
+    requestId: z.string().uuid(),
+    approvedBy: z.string().min(1).max(256)
+  }
+}, async ({ requestId, approvedBy }) => {
+  const granted = approvals.grant(requestId, approvedBy, process.env.OBA_APPROVAL_HOST_SECRET ?? "");
+  return { content: [{ type: "text", text: JSON.stringify({
+    requestId: granted.requestId,
+    status: granted.status,
+    action: granted.action,
+    target: granted.target,
+    expiresAt: granted.expiresAt
+  }) }] };
+});
+
+server.registerTool("browser_deny_action_approval", {
+  description: "Deny or cancel a pending consequential action approval.",
+  inputSchema: { requestId: z.string().uuid(), reason: z.enum(["deny", "cancel"]) }
+}, async ({ requestId, reason }) => {
+  if (reason === "cancel") approvals.cancel(requestId); else approvals.deny(requestId);
+  const result = approvals.get(requestId);
+  return { content: [{ type: "text", text: JSON.stringify({ requestId, status: result?.status ?? "not_found" }) }] };
+});
+
+const ApprovedBrowserAction = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("login"),
+    username: z.string().max(10000),
+    password: z.string().max(10000),
+    usernameSelector: z.string().min(1).max(1000),
+    passwordSelector: z.string().min(1).max(1000),
+    submitSelector: z.string().min(1).max(1000)
+  }).strict(),
+  z.object({
+    action: z.literal("purchase"),
+    formFields: z.array(z.object({ selector: z.string().min(1).max(1000), value: z.string().max(10000) }).strict()).min(1).max(50),
+    confirmSelector: z.string().min(1).max(1000)
+  }).strict(),
+  z.object({
+    action: z.literal("send_message"),
+    recipient: z.string().max(10000),
+    message: z.string().max(10000),
+    recipientSelector: z.string().min(1).max(1000),
+    messageSelector: z.string().min(1).max(1000),
+    sendSelector: z.string().min(1).max(1000)
+  }).strict()
+]);
+
+server.registerTool("browser_execute_approved_action", {
+  description: "Execute exactly one approved login, purchase, or message action. Requires OBA_ALLOW_INTERACTIONS=true and one-time approval.",
+  inputSchema: {
+    approvalRequestId: z.string().uuid(),
+    taskId: z.string().min(1).max(128),
+    runId: z.string().min(1).max(128),
+    target: z.string().min(1).max(2000),
+    parameters: ApprovedBrowserAction
+  }
+}, async ({ approvalRequestId, taskId, runId, target, parameters }) => {
+  assertInteractionEnabled();
+  const action = parameters.action;
+  const consumed = approvals.consume(approvalRequestId, taskId, runId, action, target, parameters);
+  const targetUrl = validateTargetUrl(target);
+  const p = await ensureBrowser();
+  await p.goto(targetUrl.href, { waitUntil: "domcontentloaded", timeout: 45000 });
+
+  if (parameters.action === "login") {
+    await p.locator(parameters.usernameSelector).first().fill(parameters.username, { timeout: 15000 });
+    await p.locator(parameters.passwordSelector).first().fill(parameters.password, { timeout: 15000 });
+    await p.locator(parameters.submitSelector).first().click({ timeout: 15000 });
+  } else if (parameters.action === "purchase") {
+    for (const field of parameters.formFields) {
+      await p.locator(field.selector).first().fill(field.value, { timeout: 15000 });
+    }
+    await p.locator(parameters.confirmSelector).first().click({ timeout: 15000 });
+  } else {
+    await p.locator(parameters.recipientSelector).first().fill(parameters.recipient, { timeout: 15000 });
+    await p.locator(parameters.messageSelector).first().fill(parameters.message, { timeout: 15000 });
+    await p.locator(parameters.sendSelector).first().click({ timeout: 15000 });
+  }
+  return { content: [{ type: "text", text: JSON.stringify({
+    status: "dispatched",
+    runId,
+    taskId,
+    action,
+    approvalRequestId,
+    url: p.url(),
+    title: await p.title(),
+    outcome: "Remote state was dispatched but not yet verified"
+  }) }] };
+});
+
+server.registerTool("browser_dispatch_approved_deployment", {
+  description: "Dispatch one approved GitHub Actions workflow deployment. Requires GITHUB_TOKEN and OBA_APPROVAL_HOST_SECRET.",
+  inputSchema: {
+    approvalRequestId: z.string().uuid(),
+    taskId: z.string().min(1).max(128),
+    runId: z.string().min(1).max(128),
+    target: z.string().regex(/^[-A-Za-z0-9_.]+\/[-A-Za-z0-9_.-]+\/[-A-Za-z0-9_.-]+\/[-A-Za-z0-9_.\/-]+$/),
+    inputs: z.record(z.string(), z.unknown()).optional()
+  }
+}, async ({ approvalRequestId, taskId, runId, target, inputs }) => {
+  const parameters = { inputs: inputs ?? {} };
+  approvals.consume(approvalRequestId, taskId, runId, "deploy", target, parameters);
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) throw new Error("GITHUB_TOKEN is required for approved deployment dispatch.");
+  const [owner, repo, workflow, ref] = target.split("/");
+  if (!owner || !repo || !workflow || !ref) throw new Error("Invalid deployment target.");
+  const apiUrl = (process.env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/$/, "");
+  const response = await fetch(`${apiUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`, {
+    method: "POST",
+    headers: {
+      accept: "application/vnd.github+json",
+      authorization: `Bearer ${token}`,
+      "x-github-api-version": "2022-11-28",
+      "content-type": "application/json",
+      "user-agent": "open-browser-agent"
+    },
+    body: JSON.stringify({ ref, inputs: inputs ?? {} })
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Deployment dispatch failed with HTTP ${response.status}: ${text.slice(0, 500)}`);
+  }
+  return { content: [{ type: "text", text: JSON.stringify({
+    status: "dispatched",
+    runId,
+    taskId,
+    action: "deploy",
+    target,
+    outcome: "Workflow dispatch accepted; verification requires a subsequent workflow status check"
+  }) }] };
 });
 
 const WorkflowStep = z.discriminatedUnion("action", [

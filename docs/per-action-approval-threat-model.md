@@ -2,11 +2,11 @@
 
 ## Status
 
-Design-only security artifact for Phase 4. This document does **not** implement,
-issue, validate, or consume approval tokens. It does not enable browser
-interactions. The cloud task contract remains read-only, and the local
-`OBA_ALLOW_INTERACTIONS` flag remains a static capability guard rather than
-an approval mechanism.
+The repository now includes an initial in-memory implementation for login,
+purchase, message, and deployment approvals. This document remains the required
+threat-model and rollout gate. The cloud task contract remains read-only, and
+production rollout still requires the complete test matrix, durable replay
+storage, independent security review, and explicit environment enablement.
 
 ## Security objective
 

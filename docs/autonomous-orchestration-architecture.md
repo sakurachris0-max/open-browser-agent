@@ -178,18 +178,18 @@ Status: partially implemented on this branch; not complete.
 
 ### Phase 4 — Per-action approval protocol
 
-Threat model: [`docs/per-action-approval-threat-model.md`](./per-action-approval-threat-model.md). This is a design-only artifact; no approval token is issued or consumed, and consequential interactions remain disabled.
+Threat model: [`docs/per-action-approval-threat-model.md`](./per-action-approval-threat-model.md).
 
-Design a short-lived, task-scoped approval token bound to:
-- the task/run identifier,
-- the exact action and target,
-- a narrow expiry,
-- one-time use,
-- an audit event.
+Status: the MCP runtime now implements a short-lived, task-scoped approval registry for
+login, purchase, message, and deployment actions. Tokens are signed locally, bound to the
+task/run/action/target/parameter digest, expire after five minutes, and are consumed once.
+Approval state is in memory and is lost when the MCP server restarts.
 
-The token must be issued only after explicit user approval by the host
-assistant. Never use a reusable global boolean as a substitute. This phase
-requires implementation of the complete security test matrix, independent security review, and explicit enablement approval before consequential browser interactions.
+The host assistant must obtain explicit authenticated user approval before calling
+`browser_grant_action_approval`. The signing secret is provided through
+`OBA_APPROVAL_HOST_SECRET`; a missing or mismatched secret fails closed.
+Independent security review and a durable audit/replay store remain required before
+production rollout.
 
 ### Phase 5 — Domain adapters
 
