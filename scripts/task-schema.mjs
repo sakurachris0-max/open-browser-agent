@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v4";
 
 const selector = z.string().min(1).max(1000);
 const stepSchema = z.discriminatedUnion("action", [
